@@ -1,0 +1,248 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>marketingkit-linkgo</artifactId>
+        <groupId>com.marketingkit</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>linkgo-infrastructure</artifactId>
+    <name>linkgo-infrastructure</name>
+    <description>LinkGo Service - Infrastructure Layer</description>
+
+    <dependencies>
+
+        <!-- Internal dependencies -->
+        <dependency>
+            <groupId>com.marketingkit</groupId>
+            <artifactId>linkgo-domain</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- Database related -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jdbc</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+        </dependency>
+        <!-- Dynamic datasource -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>dynamic-datasource-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>io.etcd</groupId>
+            <artifactId>jetcd-all</artifactId>
+            <version>${etcd.version}</version>
+        </dependency>
+
+        <!-- grpc -->
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-netty-shaded</artifactId>
+            <version>${grpc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-protobuf</artifactId>
+            <version>${grpc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-stub</artifactId>
+            <version>${grpc.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-all</artifactId>
+            <version>${grpc.version}</version>
+            <exclusions>
+                <exclusion>
+                    <artifactId>grpc-stub</artifactId>
+                    <groupId>io.grpc</groupId>
+                </exclusion>
+                <exclusion>
+                    <artifactId>grpc-protobuf</artifactId>
+                    <groupId>io.grpc</groupId>
+                </exclusion>
+                <exclusion>
+                    <artifactId>protobuf-java</artifactId>
+                    <groupId>com.google.protobuf</groupId>
+                </exclusion>
+            </exclusions>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Yauaa - User-Agent analyzer -->
+        <dependency>
+            <groupId>nl.basjes.parse.useragent</groupId>
+            <artifactId>yauaa</artifactId>
+            <version>7.32.0</version>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.dyna.rocketmq</groupId>
+            <artifactId>rocketmq-starter</artifactId>
+            <version>${dyna.rocketmq.version}</version>
+        </dependency>
+
+        <!--Spring Boot exporter monitoring component-->
+        <dependency>
+            <groupId>tech.dyna.cloud</groupId>
+            <artifactId>spring_boot_exporter_jdk17</artifactId>
+        </dependency>
+
+        <!-- Redis -->
+        <dependency>
+            <groupId>tech.dyna</groupId>
+            <artifactId>redis-client</artifactId>
+            <version>${dyna.redis.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.redisson</groupId>
+            <artifactId>redisson-spring-boot-starter</artifactId>
+        </dependency>
+
+        <!-- Object Mapping -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+        </dependency>
+
+
+        <dependency>
+            <groupId>tech.dyna.encrypt</groupId>
+            <artifactId>encrypt-starter</artifactId>
+        </dependency>
+
+        <!--ip2region-->
+        <dependency>
+            <groupId>org.lionsoul</groupId>
+            <artifactId>ip2region</artifactId>
+            <version>3.1.1</version>
+        </dependency>
+        <!--geoip-->
+        <dependency>
+            <groupId>com.maxmind.geoip2</groupId>
+            <artifactId>geoip2</artifactId>
+            <version>4.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>cn.hutool</groupId>
+            <artifactId>hutool-all</artifactId>
+            <version>5.8.20</version>
+        </dependency>
+        <dependency>
+            <groupId>com.opencsv</groupId>
+            <artifactId>opencsv</artifactId>
+            <version>5.7.1</version>
+        </dependency>
+        <dependency>
+            <groupId>com.squareup.okhttp</groupId>
+            <artifactId>okhttp</artifactId>
+            <version>2.7.4</version>
+        </dependency>
+
+    </dependencies>
+    <!--Cluster environment configuration-->
+    <profiles>
+        <profile>
+            <id>cn-dev</id>
+            <properties>
+                <environment>cn/dev</environment>
+            </properties>
+            <activation>
+                <!-- Default activate this profile node-->
+                <activeByDefault>true</activeByDefault>
+            </activation>
+        </profile>
+        <profile>
+            <id>cn-pre</id>
+            <properties>
+                <environment>cn/pre</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-test</id>
+            <properties>
+                <environment>cn/test</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-sim</id>
+            <properties>
+                <environment>cn/sim</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-yz</id>
+            <properties>
+                <environment>cn/prod-yz</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-zw</id>
+            <properties>
+                <environment>cn/prod-zw</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>sgp-dev</id>
+            <properties>
+                <environment>sgp/dev</environment>
+            </properties>
+        </profile>
+    </profiles>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources/${environment}</directory>
+                <!--                <targetPath>/</targetPath>-->
+            </resource>
+            <resource>
+                <directory>src/main/resources/</directory>
+                <!--                <targetPath>/</targetPath>-->
+                <includes>
+                    <include>mapper/**</include>
+                </includes>
+                <filtering>true</filtering>
+            </resource>
+            <resource>
+                <directory>src/main/resources/</directory>
+                <includes>
+                    <include>geolocation/**</include>
+                </includes>
+                <filtering>false</filtering>
+            </resource>
+        </resources>
+    </build>
+</project> 

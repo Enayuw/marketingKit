@@ -1,0 +1,18 @@
+server:
+  port: 18880
+spring:
+  profiles:
+    active: prod-yz,framework-prod-yz
+  application:
+    name: linkgo-hop-api
+
+# Swagger
+springdoc:
+  api-docs:
+    enabled: false
+    path: /v3/api-docs
+  swagger-ui:
+    config-url: /compass-api/api/linkgo-hop-api/v3/api-docs/swagger-config
+    url: /compass-api/api/linkgo-hop-api/v3/api-docs
+    path: /swagger-ui.html
+    disable-swagger-default-url: false

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.GeoLocationMapper">
+
+    <!-- Batch insert geographic location information -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO geoip_locations (
+        geoname_id, locale_code, continent_code, continent_name,
+        country_iso_code, country_name, subdivision_1_iso_code,
+        subdivision_1_name, subdivision_2_iso_code, subdivision_2_name,
+        city_name, metro_code, time_zone, is_in_european_union
+        ) VALUES
+        <foreach collection="locations" item="location" separator=",">
+            (
+            #{location.geonameId},
+            #{location.localeCode},
+            #{location.continentCode},
+            #{location.continentName},
+            #{location.countryIsoCode},
+            #{location.countryName},
+            #{location.subdivision1IsoCode},
+            #{location.subdivision1Name},
+            #{location.subdivision2IsoCode},
+            #{location.subdivision2Name},
+            #{location.cityName},
+            #{location.metroCode},
+            #{location.timeZone},
+            #{location.isInEuropeanUnion}
+            )
+        </foreach>
+        ON DUPLICATE KEY UPDATE
+        locale_code = VALUES(locale_code),
+        continent_code = VALUES(continent_code),
+        continent_name = VALUES(continent_name),
+        country_iso_code = VALUES(country_iso_code),
+        country_name = VALUES(country_name),
+        subdivision_1_iso_code = VALUES(subdivision_1_iso_code),
+        subdivision_1_name = VALUES(subdivision_1_name),
+        subdivision_2_iso_code = VALUES(subdivision_2_iso_code),
+        subdivision_2_name = VALUES(subdivision_2_name),
+        city_name = VALUES(city_name),
+        metro_code = VALUES(metro_code),
+        time_zone = VALUES(time_zone),
+        is_in_european_union = VALUES(is_in_european_union)
+    </insert>
+
+    <!-- Find geographic location information by geonameId -->
+    <select id="findByGeonameId" parameterType="java.lang.Long" resultType="com.marketingkit.linkgo.domain.location.dto.GeoLiteCityLocation">
+        SELECT 
+            geoname_id as geonameId,
+            locale_code as localeCode,
+            continent_code as continentCode,
+            continent_name as continentName,
+            country_iso_code as countryIsoCode,
+            country_name as countryName,
+            subdivision_1_iso_code as subdivision1IsoCode,
+            subdivision_1_name as subdivision1Name,
+            subdivision_2_iso_code as subdivision2IsoCode,
+            subdivision_2_name as subdivision2Name,
+            city_name as cityName,
+            metro_code as metroCode,
+            time_zone as timeZone,
+            is_in_european_union as isInEuropeanUnion
+        FROM geoip_locations 
+        WHERE geoname_id = #{geonameId}
+    </select>
+
+</mapper>

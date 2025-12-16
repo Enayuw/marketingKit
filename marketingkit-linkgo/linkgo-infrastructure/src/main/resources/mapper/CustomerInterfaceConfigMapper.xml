@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.CustomerInterfaceConfigMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.linkgo.infrastructure.db.po.CustomerInterfaceConfigPO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
+        <result column="callback_url" property="callbackUrl" jdbcType="VARCHAR"/>
+        <result column="enable_mock" property="enableMock" jdbcType="TINYINT"/>
+        <result column="mock_scenario" property="mockScenario" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="TINYINT"/>
+        <result column="remark" property="remark" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, api_code, callback_url, enable_mock, mock_scenario, status, remark, create_time, update_time, rule_group_code
+    </sql>
+
+    <select id="selectByApiCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM customer_interface_config
+        WHERE api_code = #{apiCode}
+        AND status = 1
+        LIMIT 1
+    </select>
+
+    <select id="selectByApiCodeAndGroupCode" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM customer_interface_config
+        WHERE status = 1
+        <if test="ruleGroupCode != null">
+            AND rule_group_code=#{ruleGroupCode,jdbcType=VARCHAR}
+        </if>
+        order by create_time desc
+        LIMIT 1
+    </select>
+
+</mapper>

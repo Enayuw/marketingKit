@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ShortLinkVisitLogDeviceAnalysisMapper">
+
+    <!-- Common query result mapping -->
+    <resultMap id="BaseResultMap" type="com.marketingkit.linkgo.infrastructure.db.po.ShortLinkVisitLogDeviceAnalysisPO">
+        <id column="id" property="id" />
+        <result column="target_key" property="targetKey" />
+        <result column="short_url" property="shortUrl" />
+        <result column="target_url" property="targetUrl" />
+        <result column="ip" property="ip" />
+        <result column="ua_agent" property="uaAgent" />
+        <result column="browser_name" property="browserName" />
+        <result column="browser_version" property="browserVersion" />
+        <result column="os_name" property="osName" />
+        <result column="os_version" property="osVersion" />
+        <result column="device_type" property="deviceType" />
+        <result column="device_brand" property="deviceBrand" />
+        <result column="is_abnormal" property="isAbnormal" />
+        <result column="abnormal_reason" property="abnormalReason" />
+        <result column="visit_time" property="visitTime" />
+        <result column="analysis_status" property="analysisStatus" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <!-- Batch query unanalyzed records -->
+    <select id="selectUnanalyzedRecords" resultMap="BaseResultMap">
+        SELECT
+            id,
+            target_key,
+            short_url,
+            target_url,
+            ip,
+            ua_agent,
+            visit_time,
+            analysis_status,
+            create_time,
+            update_time
+        FROM b_short_link_visit_log_device_analysis
+        WHERE analysis_status = 0
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>
+

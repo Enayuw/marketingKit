@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.InterfaceCallLogMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.linkgo.infrastructure.db.po.InterfaceCallLogPO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="req_id" property="reqId" jdbcType="VARCHAR"/>
+        <result column="url" property="url" jdbcType="VARCHAR"/>
+        <result column="request_param" property="requestParam" jdbcType="LONGVARCHAR"/>
+        <result column="response_content" property="responseContent" jdbcType="LONGVARCHAR"/>
+        <result column="http_code" property="httpCode" jdbcType="INTEGER"/>
+        <result column="duration" property="duration" jdbcType="BIGINT"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="retry_attempt" property="retryAttempt" jdbcType="INTEGER"/>
+        <result column="error_message" property="errorMessage" jdbcType="VARCHAR"/>
+        <result column="extend_info" property="extendInfo" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="webhook_enabled" property="webhookEnabled" jdbcType="TINYINT"/>
+        <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, req_id, url, request_param, response_content, http_code, duration,
+        status, retry_attempt, error_message, extend_info, create_time, update_time,
+        webhook_enabled, api_code, rule_group_code
+    </sql>
+
+
+    <update id="updateByReqIdAndRetryAttempt" parameterType="com.marketingkit.linkgo.infrastructure.db.po.InterfaceCallLogPO">
+        UPDATE interface_call_log
+        <set>
+            <if test="responseContent != null">response_content = #{responseContent,jdbcType=LONGVARCHAR},</if>
+            <if test="httpCode != null">http_code = #{httpCode,jdbcType=INTEGER},</if>
+            <if test="duration != null">duration = #{duration,jdbcType=BIGINT},</if>
+            <if test="status != null">status = #{status,jdbcType=VARCHAR},</if>
+            <if test="errorMessage != null">error_message = #{errorMessage,jdbcType=VARCHAR},</if>
+            update_time = NOW(),
+        </set>
+        WHERE req_id = #{reqId,jdbcType=VARCHAR}
+        AND retry_attempt = #{retryAttempt,jdbcType=INTEGER}
+    </update>
+
+    <!-- Query failed callback records that need retry -->
+    <select id="selectFailedCallbacksForRetry" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM interface_call_log
+        WHERE status = 'FAILED'
+        AND retry_attempt &lt; #{maxRetryAttempt}
+        ORDER BY create_time ASC
+        LIMIT 100
+    </select>
+
+    <!-- Query failed callback records that need retry -->
+    <select id="selectCallbacksByStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM interface_call_log
+        WHERE webhook_enabled = 1
+          <![CDATA[ and retry_attempt>=0 ]]>
+          <if test="lessThanRetryAttempt != null">
+              <![CDATA[ and retry_attempt < #{lessThanRetryAttempt} ]]>
+          </if>
+          <if test="status != null">
+              and status = #{status}
+          </if>
+          <if test="startTime != null">
+              <![CDATA[ and create_time >= #{startTime}]]>
+          </if>
+          <if test="endTime != null">
+              <![CDATA[ and create_time <= #{endTime}]]>
+          </if>
+          <if test="beginId != null">
+              <![CDATA[ and id > #{beginId}]]>
+          </if>
+          <if test="apiCode != null">
+              <![CDATA[ and api_code = #{apiCode}]]>
+          </if>
+          <if test="ruleGroupCode != null">
+              <![CDATA[ and rule_group_code = #{ruleGroupCode}]]>
+          </if>
+        ORDER BY id ASC
+<!--        ORDER BY retry_attempt,create_time,id ASC-->
+        limit #{pageSize}
+    </select>
+
+    <!-- Update callback status -->
+    <update id="updateCallbackStatus">
+        UPDATE interface_call_log
+        SET status = #{status,jdbcType=VARCHAR},
+            <if test="errorMessage != null">error_message = #{errorMessage,jdbcType=VARCHAR},</if>
+            update_time = NOW()
+        WHERE id = #{id,jdbcType=BIGINT}
+    </update>
+
+</mapper>

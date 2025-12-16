@@ -1,0 +1,115 @@
+spring:
+  datasource:
+    dynamic:
+      primary: master # Set the default data source or data source group
+      strict: false # Strictly match the data source, report an error if it cannot be matched
+      datasource:
+        master:
+          url: jdbc:mysql://tidb-pre.brapp.com:4000/marketing_link?useUnicode=true&characterEncoding=UTF-8
+          username: ENC(mysql-pre-ai-marketing-link-user)
+          password: ENC(mysql-pre-ai-marketing-link-password)
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 10 # Minimum idle connections
+            maximum-pool-size: 80 # Maximum connections
+            connection-timeout: 30000 # Timeout for getting a connection from the connection pool
+            idle-timeout: 30000 # Connection idle time
+            keepalive-time: 30000 # Keepalive frequency for idle connections (less than max-lifetime)
+            max-lifetime: 300000 # Connection lifetime in the connection pool
+            validation-timeout: 3000
+            connection-test-query: select 1 # Check the availability of the connection each time it is retrieved
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  global-config:
+    db-config:
+      logic-delete-field: del_flag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+
+international:
+  type: inner
+
+jasypt:
+  encryptor:
+    bean: configItemEncryptor
+
+grpc:
+  encode:
+    appName: loan-warning
+    appKey: f15a1421ac95a284683688af14688b72
+
+api:
+  marketingInnerApiService:
+    baseUrl: http://marketing-inner-api
+    getEncryptType: ${api.marketingInnerApiService.baseUrl}/marketing/linkgo/getThreeKeyEncryptType
+    createTask: ${api.marketingInnerApiService.baseUrl}/link/rule/createTask
+  marketingInnerApi:
+    baseUrl: http://marketing-inner-api
+    getAreaPhoneConfigByApiCode: ${api.marketingInnerApi.baseUrl}/area/getAreaPhoneConfigByApiCode
+  marketingCheck:
+    baseUrl: http://marketing-check
+    getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
+    getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetail
+
+rocketmq:
+  # Multiple NameServer, host:port;host:port, RocketMQProperties
+  name-server: 10.100.123.171:9876;10.100.123.172:9876;10.100.123.173:9876
+  producer:
+    # Send messages of the same type to the same group to ensure uniqueness
+    group: Marketing_Default_Group
+    # Number of times to retry sending messages when a failure occurs, default 2
+    retryTimesWhenSendFailed: 3
+    # Number of times to retry asynchronous messages, default 2
+    retryTimesWhenSendAsyncFailed: 2
+    # Message sending timeout, default 3000
+    sendMessageTimeout: 5000
+    # Maximum message length, default 1024 * 1024 * 4 (default 4M)
+    maxMessageSize: 4194304
+    # Compression message threshold, default 4k (1024 * 4)
+    compressMessageBodyThreshold: 4096
+    # Whether to retry another broker when an internal message sending fails, default false
+    retryNextServer: false
+    # access-key
+    #accessKey: xxx
+    # secret-key
+    #secretKey: xxx
+    # Whether to enable message tracking, default false
+    enableMsgTrace: false
+    # The name value of the message tracking topic. If not configured, the default tracking topic name can be used
+    customizedTraceTopic: RMQ_SYS_TRACE_TOPIC
+  consumer:
+    # Configure whether to start the listener for the specified group group1.topic1 = false
+    #    listeners:
+    #      # key: group name
+    #      rocketmq_source_code_group:
+    #        # value: {key: topic name: value: true/false}
+    #        rocketmq_source_code: true
+    # Specify the consumer group
+    group: Marketing_Default_Group
+    # Specify the topic, it will be registered when it starts
+    #topic: springboot_consumer_xxx
+    # Maximum number of messages to pull at one time, note that this is the maximum number of messages to pull, not the maximum number of messages to consume
+    pull-batch-size: 5
+
+#exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false
+
+shortLinkCode:
+  codeLengthCustomizeList: ${SHORT_LINK_CODE_LENGTH_CUSTOMIZE:7,10}
+
+otherConfig:
+  proxy:
+    proxy_host: squid-proxy-pre.brapp.com
+    proxy_port: 3128
+    proxy_username: spmarketing
+    proxy_password: ek1EIgo9
+    proxy_host_zw: 10.100.123.221
+  llm:
+    user_name: hang.zhou@brgroup.com

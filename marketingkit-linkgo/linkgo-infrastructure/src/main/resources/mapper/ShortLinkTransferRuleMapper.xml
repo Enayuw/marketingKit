@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ShortLinkTransferRuleMapper">
+
+    <select id="selectStatisticByRule" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkStatisticResultDTO">
+
+        select r.*,sum(s.pv) as validTotalPv ,sum(s.invalid_pv) as invalidTotalPv,sum(s.pv+s.invalid_pv) as totalPv,sum(s.uv) as totalUv
+        from b_short_link_transfer_rule r left join b_short_link_daily_stat s on r.link_rule_code = s.link_rule_code
+        <where>
+            <if test="queryStartTime != null and queryStartTime != ''">
+                <![CDATA[ and r.create_time >= #{queryStartTime} ]]>
+            </if>
+            <if test="queryEndTime != null and queryEndTime != ''">
+                <![CDATA[ and r.create_time < #{queryEndTime} ]]>
+            </if>
+            <if test="linkRuleName != null and linkRuleName != ''">
+                and r.link_rule_name like CONCAT('%',#{linkRuleName},'%')
+            </if>
+            <if test="apiCodeList != null and apiCodeList.size() > 0">
+                and r.api_code in
+                <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                    #{apiCode}
+                </foreach>
+            </if>
+        </where>
+        group by r.link_rule_code order by r.create_time desc
+    </select>
+
+    <select id="selectRuleCodeListByRule" resultType="string">
+        select r.link_rule_code
+        from b_short_link_transfer_rule r left join b_short_link_daily_stat s on r.link_rule_code = s.link_rule_code
+        <where>
+            <if test="queryStartTime != null and queryStartTime != ''">
+                <![CDATA[ and r.create_time >= #{queryStartTime} ]]>
+            </if>
+            <if test="queryEndTime != null and queryEndTime != ''">
+                <![CDATA[ and r.create_time < #{queryEndTime} ]]>
+            </if>
+            <if test="linkRuleName != null and linkRuleName != ''">
+                and r.link_rule_name like CONCAT('%',#{linkRuleName},'%')
+            </if>
+        </where>
+        group by r.link_rule_code order by r.create_time desc
+    </select>
+
+    <select id="selectCountByRuleCode" resultType="long">
+        SELECT IFNULL(COUNT(*), 0)
+        FROM (
+        SELECT 1
+        FROM b_short_link_visit_log a
+        <where>
+            <if test="linkRuleCode != null and linkRuleCode != ''">
+                and a.link_rule_code = #{linkRuleCode}
+            </if>
+        </where>
+        GROUP BY a.short_url, a.target_key_md5, a.ip, a.status
+        ) tmp
+    </select>
+
+    <!-- Search rule names with fuzzy search -->
+    <select id="searchRuleNames" resultType="com.marketingkit.linkgo.domain.linkrule.dto.RuleNameCodeDTO">
+        SELECT DISTINCT r.link_rule_name, r.link_rule_code
+        FROM b_short_link_transfer_rule r
+        <where>
+            r.is_delete = 0
+            <if test="apiCodeList != null and apiCodeList.size() > 0">
+                AND r.api_code IN
+                <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                    #{apiCode}
+                </foreach>
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND r.link_rule_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY r.link_rule_name ASC
+    </select>
+
+    <!-- Query rules by filters  -->
+    <select id="selectRulesByFilters" resultType="com.marketingkit.linkgo.domain.linkrule.vo.ShortLinkRuleDomainVO">
+        SELECT 
+            id, api_code, link_rule_code, link_rule_name, 
+            valid_start_date, valid_end_date, create_time
+        FROM b_short_link_transfer_rule
+        <where>
+            is_delete = 0
+            <if test="apiCodeList != null and apiCodeList.size() > 0">
+                AND api_code IN
+                <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                    #{apiCode}
+                </foreach>
+            </if>
+            <if test="linkRuleCodes != null and linkRuleCodes.size() > 0">
+                AND link_rule_code IN
+                <foreach collection='linkRuleCodes' item='linkRuleCode' open='(' close=')' separator=','>
+                    #{linkRuleCode}
+                </foreach>
+            </if>
+            <if test="createStartDate != null and createStartDate != ''">
+                <![CDATA[ AND create_time >= #{createStartDate} ]]>
+            </if>
+            <if test="createEndDate != null and createEndDate != ''">
+                <![CDATA[ AND create_time <= #{createEndDate} ]]>
+            </if>
+            <if test="isValid != null">
+                <choose>
+                    <when test="isValid == 0">
+                        AND (
+                            valid_start_date IS NOT NULL AND valid_start_date != ''
+                            AND valid_end_date IS NOT NULL AND valid_end_date != ''
+                            AND CURDATE() BETWEEN DATE(valid_start_date) AND DATE(valid_end_date)
+                        )
+                    </when>
+                    <when test="isValid == 1">
+                        AND (
+                            valid_start_date IS NULL OR valid_start_date = ''
+                            OR valid_end_date IS NULL OR valid_end_date = ''
+                            OR CURDATE() NOT BETWEEN DATE(valid_start_date) AND DATE(valid_end_date)
+                        )
+                    </when>
+                </choose>
+            </if>
+        </where>
+        ORDER BY create_time DESC
+    </select>
+
+</mapper>

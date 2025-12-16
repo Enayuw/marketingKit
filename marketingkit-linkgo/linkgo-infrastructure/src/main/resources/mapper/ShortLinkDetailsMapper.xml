@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ShortLinkDetailsMapper">
+
+
+    <insert id="batchInsert">
+        INSERT INTO b_short_link_details(`link_rule_code`, `api_code`, `short_url`, `target_url`, `short_domain`, `target_key_md5`,
+        `target_key_sha256`, `target_key`, `valid_start_date`, `valid_end_date`, `link_params`,`del_flag`)
+        VALUES
+        <foreach collection="detailList" item="item" separator=",">
+            (
+            #{item.linkRuleCode},#{item.apiCode},#{item.shortUrl},#{item.targetUrl},#{item.shortDomain},#{item.targetKeyMd5}
+            ,#{item.targetKeySha256},#{item.targetKey},#{item.validStartDate},#{item.validEndDate},#{item.linkParams},#{item.delFlag}
+            )
+        </foreach>
+
+
+    </insert>
+
+    <!-- Query distinct SMS templates from link_params JSON field -->
+    <select id="selectDistinctSmsTemplates" resultType="java.lang.String">
+        SELECT DISTINCT JSON_UNQUOTE(JSON_EXTRACT(d.link_params, '$.smsTemplate')) as smsTemplate
+        FROM b_short_link_details d
+        WHERE d.del_flag = 0
+        AND d.link_params IS NOT NULL 
+        AND d.link_params != ''
+        AND JSON_EXTRACT(d.link_params, '$.smsTemplate') IS NOT NULL
+        AND JSON_UNQUOTE(JSON_EXTRACT(d.link_params, '$.smsTemplate')) != ''
+        <if test="apiCodeList != null and apiCodeList.size() > 0">
+            AND d.api_code IN
+            <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                #{apiCode}
+            </foreach>
+        </if>
+        ORDER BY smsTemplate ASC
+    </select>
+
+    <!-- Query short link details by rule codes (for statistics data) -->
+    <select id="selectDetailsByRuleCodes" resultType="java.util.Map">
+        SELECT 
+            link_rule_code as linkRuleCode,
+            JSON_UNQUOTE(JSON_EXTRACT(link_params, '$.smsTemplate')) as smsTemplate,
+            COUNT(DISTINCT id) as generatedCount
+        FROM b_short_link_details
+        <where>
+            del_flag = 0
+            <if test="linkRuleCodes != null and linkRuleCodes.size() > 0">
+                AND link_rule_code IN
+                <foreach collection='linkRuleCodes' item='linkRuleCode' open='(' close=')' separator=','>
+                    #{linkRuleCode}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY link_rule_code, JSON_UNQUOTE(JSON_EXTRACT(link_params, '$.smsTemplate'))
+        ORDER BY link_rule_code, smsTemplate
+    </select>
+</mapper>

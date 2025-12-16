@@ -1,0 +1,7 @@
+server:
+  port: 18891
+spring:
+  profiles:
+    active: prod-zw,framework-prod-zw
+  application:
+    name: linkgo-mq-consumer

@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>marketingkit-analytics</artifactId>
+        <groupId>com.marketingkit</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+
+    <artifactId>datamap-infrastructure</artifactId>
+    <name>datamap-infrastructure</name>
+    <description>Marketing Analytics Service - Infrastructure Layer</description>
+
+    <dependencies>
+        <!-- Internal dependencies -->
+        <dependency>
+            <groupId>com.marketingkit</groupId>
+            <artifactId>marketingkit-common</artifactId>
+        </dependency>
+
+        <!-- Database related -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-data-jdbc</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>mybatis-plus-boot-starter</artifactId>
+        </dependency>
+
+        <!-- Dynamic datasource -->
+        <dependency>
+            <groupId>com.baomidou</groupId>
+            <artifactId>dynamic-datasource-spring-boot-starter</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>mysql</groupId>
+            <artifactId>mysql-connector-java</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>io.projectreactor</groupId>
+            <artifactId>reactor-core</artifactId>
+        </dependency>
+
+
+
+        <!-- Object mapping -->
+        <dependency>
+            <groupId>org.mapstruct</groupId>
+            <artifactId>mapstruct</artifactId>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+
+
+        <!--Spring Boot exporter monitoring component-->
+        <dependency>
+            <groupId>tech.dyna.cloud</groupId>
+            <artifactId>spring_boot_exporter_jdk17</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.swagger.core.v3</groupId>
+            <artifactId>swagger-annotations</artifactId>
+            <version>2.2.9</version>
+            <scope>compile</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>tech.dyna.encrypt</groupId>
+            <artifactId>encrypt-starter</artifactId>
+        </dependency>
+
+    </dependencies>
+
+    <!--Cluster environment configuration-->
+    <profiles>
+        <profile>
+            <id>cn-dev</id>
+            <properties>
+                <environment>cn/dev</environment>
+            </properties>
+            <activation>
+                <!-- Default activate this profile node-->
+                <activeByDefault>true</activeByDefault>
+            </activation>
+        </profile>
+        <profile>
+            <id>cn-pre</id>
+            <properties>
+                <environment>cn/pre</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-test</id>
+            <properties>
+                <environment>cn/test</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-yz</id>
+            <properties>
+                <environment>cn/prod-yz</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-zw</id>
+            <properties>
+                <environment>cn/prod-zw</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>sgp-dev</id>
+            <properties>
+                <environment>sgp/dev</environment>
+            </properties>
+        </profile>
+    </profiles>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources/${environment}</directory>
+            </resource>
+            <resource>
+                <directory>src/main/resources/</directory>
+                <includes>
+                    <include>mapper/**</include>
+                </includes>
+                <filtering>true</filtering>
+            </resource>
+        </resources>
+    </build>
+</project>

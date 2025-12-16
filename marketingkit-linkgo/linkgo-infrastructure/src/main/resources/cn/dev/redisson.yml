@@ -1,0 +1,56 @@
+# Single Redis server mode
+singleServerConfig:
+  # Redis server address
+  address: redis://pd1-2-marketing-pre.brapp.com:6400
+  # Connection pool size
+  connectionPoolSize: 64
+  # Redis server password
+  password: pd1-marketing-19tgr
+  # Redis database index
+  database: 0
+  # Client name
+  clientName: marketing_redis
+  # Connection timeout
+  connectTimeout: 3000
+  # Timeout, unit: milliseconds
+  timeout: 3000
+  # Keepalive interval time
+  pingConnectionInterval: 30000
+  # Redis command retry attempts
+  retryAttempts: 3
+  # Time interval between two command retries, unit: milliseconds
+  retryInterval: 1500
+  # Minimum number of connections for publishing and subscribing
+  subscriptionConnectionMinimumIdleSize: 1
+  # Size of the connection pool for publishing and subscribing
+  subscriptionConnectionPoolSize: 50
+  # Current processing Redis command thread shared connection
+  connectionMinimumIdleSize: 10
+  # Long connection
+  keepAlive: true
+
+# Cluster mode configuration (comment or delete singleServerConfig when using this mode)
+#clusterServersConfig:
+#  scanInterval: 2000
+#  slaveConnectionPoolSize: 64
+#  slaveConnectionMinimumIdleSize: 24
+#  masterConnectionPoolSize: 64
+#  masterConnectionMinimumIdleSize: 24
+#  readMode: "SLAVE"
+#  nodeAddresses:
+#    - "redis://127.0.0.1:7001"
+#    - "redis://127.0.0.1:7002"
+#    - "redis://127.0.0.1:7003"
+#  password: "your_password"
+
+# Other modes, such as sentinel, masterSlave, replicated, can be configured here, but ensure only one mode is uncommented
+
+# Thread factory configuration
+threads: 16
+nettyThreads: 32
+
+# Codec configuration, default is Jackson
+codec: !<org.redisson.codec.JsonJacksonCodec> {}
+
+# Transport mode, default is NIO
+transportMode: "NIO"

@@ -1,0 +1,16 @@
+server:
+  port: 18892
+spring:
+  profiles:
+    active: dev,framework-dev
+  application:
+    name: linkgo-scheduler
+  mvc:
+    pathmatch:
+      matching-strategy: ANT_PATH_MATCHER
+# Swagger
+springfox:
+  documentation:
+    swagger-ui:
+      enabled: true
+    enabled: true

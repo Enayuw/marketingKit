@@ -1,0 +1,17 @@
+server:
+  port: 18891
+spring:
+  profiles:
+    active: prod,framework-prod
+  application:
+    name: linkgo-mq-consumer
+
+switch:
+  ruleGroupCodeCallback: true
+
+#exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false

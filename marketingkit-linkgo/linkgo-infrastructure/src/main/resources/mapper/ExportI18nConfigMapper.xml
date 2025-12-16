@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ExportI18nConfigMapper">
+
+    <!-- Get all configurations by language -->
+    <select id="selectConfigByLanguage" resultType="java.util.Map">
+        SELECT key_name as keyName, value
+        FROM export_i18n_config
+        WHERE language = #{language}
+        ORDER BY key_name
+    </select>
+
+    <!-- Get configuration value by language and key -->
+    <select id="selectValueByLanguageAndKey" resultType="java.lang.String">
+        SELECT value
+        FROM export_i18n_config
+        WHERE language = #{language} AND key_name = #{keyName}
+        LIMIT 1
+    </select>
+
+</mapper> 

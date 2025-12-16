@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.marketingkit</groupId>
+        <artifactId>marketingkit</artifactId>
+        <version>1.0-SNAPSHOT</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>marketingkit-analytics</artifactId>
+    <packaging>pom</packaging>
+    <name>marketingkit-analytics</name>
+    <description>project of data analytics</description>
+
+    <modules>
+        <module>mk-tracking</module>
+        <module>datamap-infrastructure</module>
+        <module>datamap-ap-job/datamap-scheduler</module>
+    </modules>
+
+    <properties>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.marketingkit</groupId>
+                <artifactId>mk-tracking</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.marketingkit</groupId>
+                <artifactId>datamap-infrastructure</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.marketingkit</groupId>
+                <artifactId>datamap-scheduler</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

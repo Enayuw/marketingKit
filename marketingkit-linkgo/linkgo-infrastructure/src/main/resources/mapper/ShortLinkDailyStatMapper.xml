@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ShortLinkDailyStatMapper">
+
+    <!-- Query statistics record by link rule code and date -->
+    <select id="findByLinkRuleCodeAndDate" resultType="com.marketingkit.linkgo.infrastructure.db.po.ShortLinkDailyStatPO">
+        SELECT 
+            id, api_code, link_rule_code, stat_date, pv, uv, invalid_pv, create_time, update_time
+        FROM 
+            b_short_link_daily_stat
+        WHERE 
+            link_rule_code = #{linkRuleCode}
+            AND stat_date = #{statDate}
+        LIMIT 1
+    </select>
+    
+    <!-- update statistics data -->
+    <update id="updateStat">
+        UPDATE 
+            b_short_link_daily_stat
+        SET 
+            pv = #{pv},
+            uv = #{uv},
+            invalid_pv = #{invalidPv},
+            update_time = NOW()
+        WHERE 
+            id = #{id}
+    </update>
+    
+</mapper>

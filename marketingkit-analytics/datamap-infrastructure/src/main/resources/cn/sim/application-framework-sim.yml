@@ -1,0 +1,59 @@
+spring:
+  datasource:
+    dynamic:
+      primary: master
+      strict: false
+      datasource:
+        # 1. Master - TiDB marketing database (default)
+        master:
+          url: jdbc:mysql://tidb-pre.brapp.com:4000/marketing?useUnicode=true&characterEncoding=UTF-8&connectTimeout=3000&socketTimeout=300000
+          username: ENC(mysql-prod-ai-marketing-user)
+          password: ENC(mysql-prod-ai-marketing-password)
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 5
+            maximum-pool-size: 50
+            connection-timeout: 30000
+            idle-timeout: 600000
+            max-lifetime: 1800000
+            validation-timeout: 3000
+            connection-test-query: SELECT 1
+
+        # 2. Marketing DataMap - Doris Database
+        marketingDataMap:
+          url: jdbc:mysql://doris-w-marketing.brapp.com:6030/marketing_data_map
+          username: ENC(mysql-prod-marketing-data-map-user)
+          password: ENC(mysql-prod-marketing-data-map-pass)
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 2
+            maximum-pool-size: 10
+            connection-timeout: 30000
+            idle-timeout: 600000
+            max-lifetime: 1800000
+            validation-timeout: 3000
+            connection-test-query: SELECT 1
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  global-config:
+    db-config:
+      logic-delete-field: del_flag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+
+jasypt:
+  encryptor:
+    bean: configItemEncryptor
+
+international:
+  type: inner
+
+#exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false

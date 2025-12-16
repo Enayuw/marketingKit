@@ -1,0 +1,107 @@
+spring:
+  datasource:
+    dynamic:
+      primary: master # Set default datasource or datasource group
+      strict: false # Strict datasource matching, throw error if not matched
+      datasource:
+        master:
+          url: jdbc:mysql://tidb-pre.brapp.com:4000/marketing_link?useUnicode=true&characterEncoding=UTF-8
+          username: ENC(mysql-pre-ai-marketing-link-user)
+          password: ENC(mysql-pre-ai-marketing-link-password)
+          driver-class-name: com.mysql.cj.jdbc.Driver
+          hikari:
+            minimum-idle: 10 # Minimum idle connections
+            maximum-pool-size: 80 # Maximum connections
+            connection-timeout: 30000 # Timeout for getting connection from pool
+            idle-timeout: 30000 # Connection idle time
+            keepalive-time: 30000 # Idle connection keepalive frequency, less than max-lifetime
+            max-lifetime: 300000 # Connection lifecycle time in connection pool
+            validation-timeout: 3000
+            connection-test-query: select 1 # Validate connection availability each time getting connection
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  global-config:
+    db-config:
+      logic-delete-field: del_flag
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+  configuration:
+    map-underscore-to-camel-case: true
+
+international:
+  type: inner
+
+jasypt:
+  encryptor:
+    bean: configItemEncryptor
+
+
+api:
+  marketingInnerApiService:
+    baseUrl: http://marketing-inner-api
+    getEncryptType: ${api.marketingInnerApiService.baseUrl}/marketing/linkgo/getThreeKeyEncryptType
+    createTask: ${api.marketingInnerApiService.baseUrl}/link/rule/createTask
+
+rocketmq:
+  # Multiple NameServers, host:port;host:port, RocketMQProperties
+  name-server: 10.100.123.171:9876;10.100.123.172:9876;10.100.123.173:9876
+  producer:
+    # Set same group for sending same type of messages to ensure uniqueness
+    group: Marketing_Default_Group
+    # Retry times when sending message fails, default 2
+    retryTimesWhenSendFailed: 3
+    # Async message retry times, default 2
+    retryTimesWhenSendAsyncFailed: 2
+    # Send message timeout, default 3000
+    sendMessageTimeout: 5000
+    # Maximum message length, default 1024 * 1024 * 4 (default 4M)
+    maxMessageSize: 4194304
+    # Compress message threshold, default 4k (1024 * 4)
+    compressMessageBodyThreshold: 4096
+    # Whether to retry another broker when internal send fails, default false
+    retryNextServer: false
+    # access-key
+    #accessKey: xxx
+    # secret-key
+    #secretKey: xxx
+    # Whether to enable message tracing, default false
+    enableMsgTrace: false
+    # Message tracing topic name value. If not configured, default tracing topic name can be used
+    customizedTraceTopic: RMQ_SYS_TRACE_TOPIC
+    namespace: ${ROCKETMQ_NAMESPACE:pre_istio}
+  consumer:
+    #    # Configure whether specified group starts listener group1.topic1 = false
+    #    listeners:
+    #      # key: group name
+    #      rocketmq_source_code_group:
+    #        # value: {key: topic name: value: true/false}
+    #        rocketmq_source_code: true
+    # Specify consumer group
+    group: Marketing_Default_Group
+    # Specify topic, will register on startup
+    #topic: springboot_consumer_xxx
+    # Maximum value for pulling messages at once, note this is max pull value not max consume value
+    pull-batch-size: 5
+    # Other configurations refer to property classes
+    namespace: ${ROCKETMQ_NAMESPACE:pre_istio}
+
+#Exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false
+
+shortLinkCode:
+  codeLengthCustomizeList: ${SHORT_LINK_CODE_LENGTH_CUSTOMIZE:7,10}
+
+otherConfig:
+  proxy:
+    proxy_host: squid-proxy-pre.brapp.com
+    proxy_port: 3128
+    proxy_username: spmarketing
+    proxy_password: ek1EIgo9
+    proxy_host_zw: 10.100.123.221
+  llm:
+    user_name: hang.zhou@brgroup.com

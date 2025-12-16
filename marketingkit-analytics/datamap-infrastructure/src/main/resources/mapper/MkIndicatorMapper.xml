@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.MkIndicatorMapper">
+
+    <!-- Discover new nodes -->
+    <select id="discoverNodes" resultType="com.marketingkit.analytics.infrastructure.db.dto.NodeDiscoveryDTO">
+        SELECT
+        node_code AS nodeCode,
+        api_code AS apiCode,
+        node_type AS nodeType,
+        remarks AS remarks,
+        COUNT(*) AS recordCount
+        FROM mk_indicator
+        WHERE
+        node_code IS NOT NULL
+        <if test="startTime != null and startTime != ''">
+            <![CDATA[ AND create_time >= #{startTime} ]]>
+        </if>
+        <if test="endTime != null and endTime != ''">
+            <![CDATA[ AND create_time <= #{endTime} ]]>
+        </if>
+        GROUP BY node_code, api_code, node_type, remarks
+        ORDER BY recordCount DESC
+    </select>
+
+</mapper>

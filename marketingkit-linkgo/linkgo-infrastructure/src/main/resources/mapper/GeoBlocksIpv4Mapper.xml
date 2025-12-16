@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.GeoBlocksIpv4Mapper">
+
+    <!-- Batch insert IPv4 address block information -->
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO geoip_blocks_ipv4 (
+        network, geoname_id, registered_country_geoname_id,
+        represented_country_geoname_id, is_anonymous_proxy,
+        is_satellite_provider, postal_code, latitude, longitude,
+        accuracy_radius, start_ip, end_ip
+        ) VALUES
+        <foreach collection="blocks" item="block" separator=",">
+            (
+            #{block.network},
+            #{block.geonameId},
+            #{block.registeredCountryGeonameId},
+            #{block.representedCountryGeonameId},
+            #{block.isAnonymousProxy},
+            #{block.isSatelliteProvider},
+            #{block.postalCode},
+            #{block.latitude},
+            #{block.longitude},
+            #{block.accuracyRadius},
+            #{block.startIp},
+            #{block.endIp}
+            )
+        </foreach>
+    </insert>
+
+    <!-- Find corresponding geographic location block information by IP address -->
+    <select id="findByIp" parameterType="java.lang.Long" resultType="com.marketingkit.linkgo.domain.location.dto.GeoLiteCityBlock">
+        SELECT 
+            network,
+            geoname_id as geonameId,
+            registered_country_geoname_id as registeredCountryGeonameId,
+            represented_country_geoname_id as representedCountryGeonameId,
+            is_anonymous_proxy as isAnonymousProxy,
+            is_satellite_provider as isSatelliteProvider,
+            postal_code as postalCode,
+            latitude,
+            longitude,
+            accuracy_radius as accuracyRadius,
+            start_ip as startIp,
+            end_ip as endIp
+        FROM geoip_blocks_ipv4 
+        WHERE #{ipLong} BETWEEN start_ip AND end_ip
+        ORDER BY (end_ip - start_ip) ASC
+        LIMIT 1
+    </select>
+
+</mapper>

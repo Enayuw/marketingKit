@@ -1,0 +1,16 @@
+server:
+  port: 18880
+spring:
+  profiles:
+    active: dev,framework-dev
+  application:
+    name: linkgo-hop-api
+
+# Swagger
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    disable-swagger-default-url: true

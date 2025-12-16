@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.BizTrackingLinkNodeMapper">
+    
+    <!-- Query all enabled link node configurations -->
+    <select id="selectEnabledLinkNodeConfigs" resultType="com.marketingkit.analytics.infrastructure.db.dto.LinkNodeConfigDTO">
+        SELECT 
+            l.id AS linkId,
+            l.link_code AS linkCode,
+            l.link_name AS linkName,
+            l.biz_scene AS bizScene,
+            ln.id AS linkNodeId,
+            ln.node_alias AS nodeAlias,
+            nd.id AS nodeDictId,
+            nd.api_code AS apiCode,
+            nd.node_code AS nodeCode,
+            nd.node_type AS nodeType,
+            nd.node_name AS nodeName
+        FROM biz_tracking_link l
+        INNER JOIN biz_tracking_link_node ln ON l.id = ln.link_id AND ln.status = 1
+        INNER JOIN biz_tracking_node_dict nd ON ln.node_dict_id = nd.id AND nd.is_active = 1
+        WHERE l.status = 1
+        ORDER BY l.id
+    </select>
+    
+</mapper>

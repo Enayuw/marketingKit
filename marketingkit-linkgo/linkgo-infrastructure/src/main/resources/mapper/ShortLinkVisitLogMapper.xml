@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.ShortLinkVisitLogMapper">
+
+    <!-- Result map for ShortLinkVisitLogPO -->
+    <resultMap id="BaseResultMap" type="com.marketingkit.linkgo.infrastructure.db.po.ShortLinkVisitLogPO">
+        <id column="id" property="id" jdbcType="BIGINT"/>
+        <result column="req_id" property="reqId" jdbcType="VARCHAR"/>
+        <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
+        <result column="link_rule_code" property="linkRuleCode" jdbcType="VARCHAR"/>
+        <result column="target_key" property="targetKey" jdbcType="VARCHAR"/>
+        <result column="target_key_md5" property="targetKeyMd5" jdbcType="VARCHAR"/>
+        <result column="target_key_sha256" property="targetKeySha256" jdbcType="VARCHAR"/>
+        <result column="sms_template" property="smsTemplate" jdbcType="VARCHAR"/>
+        <result column="short_url" property="shortUrl" jdbcType="VARCHAR"/>
+        <result column="target_url" property="targetUrl" jdbcType="VARCHAR"/>
+        <result column="browser_name" property="browserName" jdbcType="VARCHAR"/>
+        <result column="browser_version" property="browserVersion" jdbcType="VARCHAR"/>
+        <result column="os_name" property="osName" jdbcType="VARCHAR"/>
+        <result column="os_version" property="osVersion" jdbcType="VARCHAR"/>
+        <result column="device_type" property="deviceType" jdbcType="VARCHAR"/>
+        <result column="device_brand" property="deviceBrand" jdbcType="VARCHAR"/>
+        <result column="device_model" property="deviceModel" jdbcType="VARCHAR"/>
+        <result column="is_abnormal" property="isAbnormal" jdbcType="INTEGER"/>
+        <result column="abnormal_reason" property="abnormalReason" jdbcType="VARCHAR"/>
+        <result column="ip" property="ip" jdbcType="VARCHAR"/>
+        <result column="visit_time" property="visitTime" jdbcType="TIMESTAMP"/>
+        <result column="visit_date" property="visitDate" jdbcType="DATE"/>
+        <result column="ua_agent" property="uaAgent" jdbcType="VARCHAR"/>
+        <result column="referer" property="referer" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="failure_cause" property="failureCause" jdbcType="VARCHAR"/>
+        <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
+        <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, req_id, api_code, link_rule_code, target_key, target_key_md5, target_key_sha256,
+        sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
+        device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, visit_time, 
+        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time
+    </sql>
+
+    <select id="getVisitDetail" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkVisitResultDTO">
+        SELECT
+        short_url,
+        ip,
+        MAX(visit_time) AS visitTime,
+        COUNT(1) AS visitNum,
+        target_key,
+        target_key_md5,
+        target_key_sha256,
+        status,
+        target_url
+        FROM b_short_link_visit_log
+        <where>
+            <if test="shortUrl != null and shortUrl != ''">
+                AND short_url = #{shortUrl}
+            </if>
+            <if test="linkRuleCode != null and linkRuleCode != ''">
+                AND link_rule_code = #{linkRuleCode}
+            </if>
+            <if test="queryStartTime != null and queryStartTime != ''">
+                <![CDATA[  and visit_date >=#{queryStartTime} ]]>
+            </if>
+            <if test="queryEndTime != null and queryEndTime != ''">
+                <![CDATA[  and visit_date <=#{queryEndTime} ]]>
+            </if>
+        </where>
+        GROUP BY short_url, ip
+        ORDER BY visitTime DESC
+    </select>
+
+    <!-- Query daily statistics data for specified date -->
+    <select id="queryDailyStatByDate" resultType="com.marketingkit.linkgo.infrastructure.db.vo.ShortLinkVisitLogStatVO">
+        SELECT
+            api_code,
+            link_rule_code,
+            visit_date,
+            SUM(CASE WHEN status = 0 THEN 1 ELSE 0 END) as pv,
+            COUNT(DISTINCT ip) as uv,
+            SUM(CASE WHEN status = 1 THEN 1 ELSE 0 END) as invalid_pv
+        FROM
+            b_short_link_visit_log
+        WHERE
+            visit_date >= #{statDate}
+        GROUP BY
+            api_code, link_rule_code, visit_date
+    </select>
+
+    <!-- Pagination query details -->
+    <select id="selectDetailDataByPage" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkDetailDataDTO">
+        SELECT
+            v.short_url as shortUrl,
+            v.sms_template as smsTemplate,
+            v.target_key as targetKey,
+            COUNT(1) as visitCount,
+            SUM(CASE WHEN v.status = 0 THEN 1 ELSE 0 END) as effectiveVisitCount,
+            SUM(CASE WHEN v.status = 1 THEN 1 ELSE 0 END) as invalidVisitCount,
+            MAX(v.visit_time) as visitTime
+        FROM b_short_link_visit_log v
+        <where>
+            <if test="apiCodeList != null and apiCodeList.size() > 0">
+                AND v.api_code IN
+                <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                    #{apiCode}
+                </foreach>
+            </if>
+            <if test="linkRuleCode != null and linkRuleCode != ''">
+                AND v.link_rule_code = #{linkRuleCode}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                <![CDATA[ AND v.visit_date >= #{startDate} ]]>
+            </if>
+            <if test="endDate != null and endDate != ''">
+                <![CDATA[ AND v.visit_date <= #{endDate} ]]>
+            </if>
+            <if test="visitStatus != null">
+                AND v.status = #{visitStatus}
+            </if>
+            <if test="smsTemplate != null and smsTemplate.size() > 0">
+                AND v.sms_template IN
+                <foreach collection='smsTemplate' item='template' open='(' close=')' separator=','>
+                    #{template}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY v.short_url, v.sms_template, v.target_key
+        ORDER BY visitTime DESC
+    </select>
+
+    <!-- Query statistics summary from visit log (optimized) -->
+    <select id="selectStatisticsSummaryFromVisitLog" resultType="java.util.Map">
+        SELECT
+            COUNT(DISTINCT v.short_url) as totalUniqueShortLinkCount,
+            COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END) as effectiveClickUserCount,
+            COUNT(CASE WHEN v.status = 0 THEN 1 END) as effectiveClickCount
+        FROM b_short_link_visit_log v
+        <where>
+            <if test="apiCodeList != null and apiCodeList.size() > 0">
+                AND v.api_code IN
+                <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                    #{apiCode}
+                </foreach>
+            </if>
+            <if test="linkRuleCode != null and linkRuleCode != ''">
+                AND v.link_rule_code = #{linkRuleCode}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                <![CDATA[ AND v.visit_date >= #{startDate} ]]>
+            </if>
+            <if test="endDate != null and endDate != ''">
+                <![CDATA[ AND v.visit_date <= #{endDate} ]]>
+            </if>
+            <if test="visitStatus != null">
+                AND v.status = #{visitStatus}
+            </if>
+            <if test="smsTemplateList != null and smsTemplateList.size() > 0">
+                AND v.sms_template IN
+                <foreach collection='smsTemplateList' item='smsTemplate' open='(' close=')' separator=','>
+                    #{smsTemplate}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <!-- Query statistics summary by rule codes and SMS template (for new statistics logic) -->
+    <select id="selectStatisticsSummaryByRuleCodesAndSmsTemplate" resultType="java.util.Map">
+        SELECT
+            COUNT(DISTINCT v.link_rule_code) as totalRuleCount,
+            ROUND(SUM(CASE WHEN v.status = 0 THEN 1 ELSE 0 END) * 100.0 / SUM(CASE WHEN v.status = 0 THEN 1 ELSE 0 END + CASE WHEN v.status = 1 THEN 1 ELSE 0 END), 2) as averageEffectiveClickRate,
+            COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END) as totalEffectiveClickUserCount,
+            ROUND(COUNT(CASE WHEN v.status = 0 THEN 1 END) * 1.0 / COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END), 2) as averageClickCount
+        FROM b_short_link_visit_log v
+        <where>
+            <if test="linkRuleCodes != null and linkRuleCodes.size() > 0">
+                AND v.link_rule_code IN
+                <foreach collection='linkRuleCodes' item='linkRuleCode' open='(' close=')' separator=','>
+                    #{linkRuleCode}
+                </foreach>
+            </if>
+            <if test="smsTemplateList != null and smsTemplateList.size() > 0">
+                AND v.sms_template IN
+                <foreach collection='smsTemplateList' item='smsTemplate' open='(' close=')' separator=','>
+                    #{smsTemplate}
+                </foreach>
+            </if>
+        </where>
+    </select>
+
+    <!-- Query visit statistics by rule codes and SMS template (for statistics data) -->
+    <select id="selectVisitStatisticsByRuleCodesAndSmsTemplate" resultType="java.util.Map">
+        SELECT
+            v.link_rule_code as linkRuleCode,
+            v.sms_template as smsTemplate,
+            COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END) as effectiveClickUserCount,
+            COUNT(CASE WHEN v.status = 0 THEN 1 END) as effectiveClickCount,
+            ROUND(COUNT(CASE WHEN v.status = 0 THEN 1 END) * 100.0 / COUNT(*), 2) as effectiveClickRate,
+            CASE
+                WHEN COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END) > 0 THEN
+                    ROUND(COUNT(CASE WHEN v.status = 0 THEN 1 END) * 1.0 / COUNT(DISTINCT CASE WHEN v.status = 0 THEN v.target_key_md5 END), 2)
+                ELSE 0
+            END as averageClickCount
+        FROM b_short_link_visit_log v
+        <where>
+            <if test="linkRuleCodes != null and linkRuleCodes.size() > 0">
+                AND v.link_rule_code IN
+                <foreach collection='linkRuleCodes' item='linkRuleCode' open='(' close=')' separator=','>
+                    #{linkRuleCode}
+                </foreach>
+            </if>
+            <if test="smsTemplateList != null and smsTemplateList.size() > 0">
+                AND v.sms_template IN
+                <foreach collection='smsTemplateList' item='smsTemplate' open='(' close=')' separator=','>
+                    #{smsTemplate}
+                </foreach>
+            </if>
+        </where>
+        GROUP BY v.link_rule_code, v.sms_template
+        ORDER BY v.link_rule_code, v.sms_template
+    </select>
+
+    <!-- Query visit log record by request ID -->
+    <select id="selectByReqId" resultMap="BaseResultMap" parameterType="java.lang.String">
+        SELECT <include refid="Base_Column_List"/>
+        FROM b_short_link_visit_log
+        WHERE req_id = #{reqId,jdbcType=VARCHAR}
+        LIMIT 1
+    </select>
+
+    <!-- Query IPs that access the same short link exceeding specified times -->
+    <select id="findIpExceedingSingleLinkLimit" resultType="java.util.Map">
+        SELECT
+            ip,
+            MAX(visit_count) as maxVisitCount
+        FROM (
+            SELECT
+                ip,
+                short_url,
+                COUNT(1) as visit_count
+            FROM b_short_link_visit_log
+            WHERE visit_date = #{visitDate}
+            GROUP BY ip, short_url
+        ) t
+        GROUP BY ip
+        HAVING MAX(visit_count) > #{threshold}
+    </select>
+
+    <!-- Query IPs that access different short links exceeding specified count -->
+    <select id="findIpExceedingMultipleLinkLimit" resultType="java.util.Map">
+        SELECT
+            ip,
+            COUNT(DISTINCT short_url) as shortUrlCount
+        FROM b_short_link_visit_log
+        WHERE visit_date = #{visitDate}
+        GROUP BY ip
+        HAVING COUNT(DISTINCT short_url) > #{threshold}
+    </select>
+
+    <!-- Query unanalyzed visit log records (browser_name is NULL) -->
+    <select id="selectUnanalyzedRecords" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM b_short_link_visit_log
+        WHERE browser_name IS NULL
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- Query min and max ID of unanalyzed records -->
+    <select id="selectUnanalyzedIdRange" resultType="java.util.Map">
+        SELECT
+            MIN(id) as minId,
+            MAX(id) as maxId,
+            COUNT(*) as totalCount
+        FROM b_short_link_visit_log
+        WHERE browser_name IS NULL
+    </select>
+
+    <!-- Query unanalyzed records by ID range -->
+    <select id="selectUnanalyzedRecordsByIdRange" resultMap="BaseResultMap">
+        SELECT
+            <include refid="Base_Column_List"/>
+        FROM b_short_link_visit_log
+        WHERE browser_name IS NULL
+          AND id >= #{minId}
+          AND id &lt;= #{maxId}
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <!-- Update device info fields -->
+    <update id="updateDeviceInfo">
+        UPDATE b_short_link_visit_log
+        SET browser_name = #{browserName},
+            browser_version = #{browserVersion},
+            os_name = #{osName},
+            os_version = #{osVersion},
+            device_type = #{deviceType},
+            device_brand = #{deviceBrand},
+            is_abnormal = #{isAbnormal},
+            abnormal_reason = #{abnormalReason},
+            update_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- Query IPs that access different target_keys exceeding specified count -->
+    <select id="findIpExceedingDifferentTargetKeyLimit" resultType="java.util.Map">
+        SELECT
+            ip,
+            COUNT(DISTINCT target_key) as targetKeyCount
+        FROM b_short_link_visit_log
+        WHERE visit_date = #{visitDate}
+          AND target_key IS NOT NULL
+          AND target_key != ''
+        GROUP BY ip
+        HAVING COUNT(DISTINCT target_key) > #{threshold}
+    </select>
+
+</mapper>

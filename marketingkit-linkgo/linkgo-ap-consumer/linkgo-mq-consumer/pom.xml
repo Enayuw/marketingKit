@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <parent>
+        <artifactId>marketingkit-linkgo</artifactId>
+        <groupId>com.marketingkit</groupId>
+        <version>1.0-SNAPSHOT</version>
+        <relativePath>../../pom.xml</relativePath>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>linkgo-mq-consumer</artifactId>
+    <name>linkgo-mq-consumer</name>
+    <description>LinkGo Service - Message Queue Consumer</description>
+
+    <properties>
+        <maven.compiler.source>17</maven.compiler.source>
+        <maven.compiler.target>17</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <dependencies>
+        <!-- Internal dependencies -->
+        <dependency>
+            <groupId>com.marketingkit</groupId>
+            <artifactId>linkgo-app</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <!-- Spring Web -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+
+        <!-- Validation -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-validation</artifactId>
+        </dependency>
+
+        <!-- Testing -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <!--Cluster environment configuration-->
+    <profiles>
+        <profile>
+            <id>cn-dev</id>
+            <properties>
+                <environment>cn/dev</environment>
+            </properties>
+            <activation>
+                <!-- Default activate this profile node-->
+                <activeByDefault>true</activeByDefault>
+            </activation>
+        </profile>
+        <profile>
+            <id>cn-pre</id>
+            <properties>
+                <environment>cn/pre</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-test</id>
+            <properties>
+                <environment>cn/test</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-sim</id>
+            <properties>
+                <environment>cn/sim</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-yz</id>
+            <properties>
+                <environment>cn/prod-yz</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>cn-prod-zw</id>
+            <properties>
+                <environment>cn/prod-zw</environment>
+            </properties>
+        </profile>
+        <profile>
+            <id>sgp-dev</id>
+            <properties>
+                <environment>sgp/dev</environment>
+            </properties>
+        </profile>
+    </profiles>
+
+    <build>
+        <resources>
+            <resource>
+                <directory>src/main/resources/${environment}</directory>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <mainClass>com.marketingkit.linkgo.consumer.LinkGoConsumerApplication</mainClass>
+                    <excludes>
+                        <exclude>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                        </exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+        </plugins>
+    </build>
+</project>

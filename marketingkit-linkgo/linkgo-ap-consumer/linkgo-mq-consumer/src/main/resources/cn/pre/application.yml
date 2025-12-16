@@ -1,0 +1,10 @@
+server:
+  port: 18891
+spring:
+  profiles:
+    active: pre,framework-pre
+  application:
+    name: linkgo-mq-consumer
+
+switch:
+  ruleGroupCodeCallback: true

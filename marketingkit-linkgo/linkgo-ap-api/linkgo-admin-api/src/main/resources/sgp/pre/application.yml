@@ -1,0 +1,25 @@
+server:
+  port: 18881
+spring:
+  profiles:
+    active: pre,framework-pre
+  application:
+    name: linkgo-admin-api
+
+# Swagger
+springdoc:
+  api-docs:
+    enabled: true
+    path: /v3/api-docs
+  swagger-ui:
+    config-url: /api/linkgo-admin-api/v3/api-docs/swagger-config
+    url: /api/linkgo-admin-api/v3/api-docs
+    path: /swagger-ui.html
+    disable-swagger-default-url: true
+
+#exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false

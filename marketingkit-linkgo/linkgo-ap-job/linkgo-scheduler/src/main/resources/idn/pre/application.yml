@@ -1,0 +1,23 @@
+server:
+  port: 18892
+spring:
+  profiles:
+    active: pre,framework-pre
+  application:
+    name: linkgo-scheduler
+  mvc:
+    pathmatch:
+      matching-strategy: ANT_PATH_MATCHER
+
+springfox:
+  documentation:
+    swagger-ui:
+      enabled: true
+    enabled: true
+
+#exporter monitoring
+endpoints:
+  prometheus:
+    enabled: true
+    path: /prometheus
+    sensitive: false

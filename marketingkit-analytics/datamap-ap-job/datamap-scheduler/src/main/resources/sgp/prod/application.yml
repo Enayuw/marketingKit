@@ -1,0 +1,17 @@
+server:
+  port: 18893
+spring:
+  profiles:
+    active: prod,framework-prod
+  application:
+    name: datamap-scheduler
+  mvc:
+    pathmatch:
+      matching-strategy: ANT_PATH_MATCHER
+# Swagger
+springfox:
+  documentation:
+    swagger-ui:
+      enabled: false
+    enabled: false
+

@@ -1,0 +1,15 @@
+spring:
+  redis:
+    maxConnection: 3
+    # redis proxy gray release use
+    etcdEndpoint: http://10.100.123.157:23790,http://10.100.123.158:23790,http://10.100.123.159:23790
+    multiple:
+      name: marketing_redis
+      password: pd1-marketing-19tgr
+      timeout: 10000
+      max-attempts: 5
+      # codec if configured jdk.serializer/json.serializer, then need to introduce spring-data-redis
+      codec: string.utf8
+      proxy-uri: redis://pd1-2-marketing-pre.brapp.com:6400
+      gray-proxy-uri: redis://pd1-2-marketing-pre.brapp.com:7400
+      proxy-id: camellia-ba

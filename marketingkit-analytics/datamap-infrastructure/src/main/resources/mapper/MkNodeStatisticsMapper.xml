@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.MkNodeStatisticsMapper">
+
+    <!-- Batch insert statistics from mk_indicator table - Doris compatible -->
+    <insert id="insertFromIndicator">
+        INSERT INTO mk_node_statistics (
+            stat_date,
+            api_code,
+            link_id,
+            link_node_id,
+            total_count,
+            total_magnitude,
+            first_update_time,
+            last_update_time,
+            update_count
+        )
+        SELECT 
+            #{statDate} AS stat_date,
+            #{apiCode} AS api_code,
+            #{linkId} AS link_id,
+            #{linkNodeId} AS link_node_id,
+            COUNT(*) AS total_count,
+            SUM(COALESCE(magnitude, 0)) AS total_magnitude,
+            MIN(execution_time) AS first_update_time,
+            MAX(execution_time) AS last_update_time,
+            1 AS update_count
+        FROM mk_indicator
+        WHERE DATE(execution_time) = #{statDate}
+          AND api_code = #{apiCode}
+          AND node_code = #{nodeCode}
+          AND execution_time >= #{startTime}
+          AND execution_time &lt; #{endTime}
+    </insert>
+    
+    <!-- Update statistics from mk_indicator table -->
+    <update id="updateFromIndicator">
+        UPDATE mk_node_statistics
+        SET total_count = (
+                SELECT COUNT(*)
+                FROM mk_indicator
+                WHERE DATE(execution_time) = #{statDate}
+                  AND api_code = #{apiCode}
+                  AND node_code = #{nodeCode}
+                  AND execution_time >= #{startTime}
+                  AND execution_time &lt; #{endTime}
+            ),
+            total_magnitude = (
+                SELECT SUM(COALESCE(magnitude, 0))
+                FROM mk_indicator
+                WHERE DATE(execution_time) = #{statDate}
+                  AND api_code = #{apiCode}
+                  AND node_code = #{nodeCode}
+                  AND execution_time >= #{startTime}
+                  AND execution_time &lt; #{endTime}
+            ),
+            first_update_time = (
+                SELECT MIN(execution_time)
+                FROM mk_indicator
+                WHERE DATE(execution_time) = #{statDate}
+                  AND api_code = #{apiCode}
+                  AND node_code = #{nodeCode}
+                  AND execution_time >= #{startTime}
+                  AND execution_time &lt; #{endTime}
+            ),
+            last_update_time = (
+                SELECT MAX(execution_time)
+                FROM mk_indicator
+                WHERE DATE(execution_time) = #{statDate}
+                  AND api_code = #{apiCode}
+                  AND node_code = #{nodeCode}
+                  AND execution_time >= #{startTime}
+                  AND execution_time &lt; #{endTime}
+            ),
+            update_count = update_count + 1
+        WHERE stat_date = #{statDate}
+          AND api_code = #{apiCode}
+          AND link_id = #{linkId}
+          AND link_node_id = #{linkNodeId}
+    </update>
+    
+    <!-- Check if statistics record exists -->
+    <select id="existsStatistics" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM mk_node_statistics
+        WHERE stat_date = #{statDate}
+          AND api_code = #{apiCode}
+          AND link_id = #{linkId}
+          AND link_node_id = #{linkNodeId}
+        LIMIT 1
+    </select>
+    
+</mapper>

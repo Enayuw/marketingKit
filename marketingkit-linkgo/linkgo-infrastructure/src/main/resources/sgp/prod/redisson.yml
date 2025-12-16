@@ -1,0 +1,59 @@
+# Cluster Redis server mode
+clusterServersConfig:
+  # Redis cluster node addresses
+  nodeAddresses:
+    - "redis://aivoice-prod-redis.bj2gse.clustercfg.memorydb.ap-southeast-1.amazonaws.com:6379"
+  # Connection pool size
+  masterConnectionPoolSize: 64
+  slaveConnectionPoolSize: 64
+  # Redis server password
+  password: 
+  # Connection timeout
+  connectTimeout: 3000
+  # Timeout, unit: milliseconds
+  timeout: 3000
+  # Keepalive interval time
+  pingConnectionInterval: 30000
+  # Redis command retry attempts
+  retryAttempts: 3
+  # Time interval between two command retries, unit: milliseconds
+  retryInterval: 1500
+  # Minimum number of connections for publishing and subscribing
+  subscriptionConnectionMinimumIdleSize: 1
+  # Size of the connection pool for publishing and subscribing
+  subscriptionConnectionPoolSize: 50
+  # Current processing Redis command thread shared connection
+  masterConnectionMinimumIdleSize: 10
+  slaveConnectionMinimumIdleSize: 10
+  # Long connection
+  keepAlive: true
+  # Scan interval for cluster topology
+  scanInterval: 2000
+  # Read mode: SLAVE, MASTER, MASTER_SLAVE
+  readMode: "SLAVE"
+
+# Single server mode configuration (comment when using cluster mode)
+#singleServerConfig:
+#  address: rediss://redis-strategy-01.dyna.tech:7360
+#  connectionPoolSize: 64
+#  password: 
+#  database: 0
+#  connectTimeout: 3000
+#  timeout: 3000
+#  pingConnectionInterval: 30000
+#  retryAttempts: 3
+#  retryInterval: 1500
+#  subscriptionConnectionMinimumIdleSize: 1
+#  subscriptionConnectionPoolSize: 50
+#  connectionMinimumIdleSize: 10
+#  keepAlive: true
+
+# Thread factory configuration
+threads: 16
+nettyThreads: 32
+
+# Codec configuration, default is Jackson
+codec: !<org.redisson.codec.JsonJacksonCodec> {}
+
+# Transport mode, default is NIO
+transportMode: "NIO" 
