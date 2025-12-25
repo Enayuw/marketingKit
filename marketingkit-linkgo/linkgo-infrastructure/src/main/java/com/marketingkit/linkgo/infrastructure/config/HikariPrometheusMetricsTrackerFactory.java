@@ -10,10 +10,10 @@ import io.prometheus.client.Histogram;
  */
 public class HikariPrometheusMetricsTrackerFactory implements MetricsTrackerFactory {
 
+    private final String poolName;
     private final Histogram connectionCreation;
     private final Histogram connectionUsage;
     private final Histogram connectionAcquired;
-    private final String poolName;
 
     public HikariPrometheusMetricsTrackerFactory(String poolName,
                                                   Histogram connectionCreation,
@@ -28,10 +28,7 @@ public class HikariPrometheusMetricsTrackerFactory implements MetricsTrackerFact
     @Override
     public IMetricsTracker create(String poolName, PoolStats poolStats) {
         return new HikariPrometheusMetricsTracker(
-                this.poolName,
-                connectionCreation,
-                connectionUsage,
-                connectionAcquired
+                this.poolName, connectionCreation, connectionUsage, connectionAcquired
         );
     }
 }
