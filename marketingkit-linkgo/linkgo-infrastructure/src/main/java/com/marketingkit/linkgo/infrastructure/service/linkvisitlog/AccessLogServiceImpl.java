@@ -483,7 +483,10 @@ public class AccessLogServiceImpl implements AccessLogService {
             record.setReferer(visitLog.getReferer());
         }
         record.setTargetUrl(visitLog.getTargetUrl());
-//        record.setZ();
+        String linkParams = detail.getLinkParams();
+        if(StringUtil.isNotBlank(linkParams)){
+            record.setZ(linkParams);
+        }
         record.setNewVisitor(Boolean.TRUE);
         record.setCountryCode(visitLog.getCountryCode());
         record.setCountry(visitLog.getCountry());
