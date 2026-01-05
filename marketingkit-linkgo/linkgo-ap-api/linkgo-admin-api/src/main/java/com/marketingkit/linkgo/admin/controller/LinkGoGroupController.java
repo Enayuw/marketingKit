@@ -24,6 +24,7 @@ import tech.dyna.cloud.web.PrometheusTimeMethod;
 import javax.annotation.Resource;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Short link group controller
@@ -120,7 +121,6 @@ public class LinkGoGroupController {
         return customParameter == null ? null : new CreateLinkGroupCommand.CustomParameter(
                 customParameter.getType(), customParameter.getProperties());
     }
-
 
     @GetMapping("/getGroup")
     @Operation(summary = "Get group ", description = "get group code")
