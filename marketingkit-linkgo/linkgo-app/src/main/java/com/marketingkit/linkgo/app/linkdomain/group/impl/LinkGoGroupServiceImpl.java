@@ -41,7 +41,7 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
     public String createGroupShortLink(CreateLinkGroupCommand<CreateLinkGroupCommand.LinkInfo> command) {
         ShortLinkTransferRule rule = getGroupTransferRuleDetail(command);
         CreateLinkGroupCommand.LinkInfo linkInfo = command.getLinkParams();
-        ShortLinkDetailsPO detailsPO = targetUrlAddCustomParam(rule, linkInfo);
+        ShortLinkDetailsPO detailsPO = processCustomParameters(rule, linkInfo);
         return linkGoDoMainService.createGroupShortLink(rule, detailsPO.getLinkParams(), detailsPO.getTargetUrl()
                 , command.getKeyLength(), linkInfo.getWebhookScene(), linkInfo.getWebhook(), linkInfo.getPhoneNumber());
     }
@@ -55,7 +55,7 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
      * @param linkInfo link info
      * @return targetUrl、linkParams
      */
-    private ShortLinkDetailsPO targetUrlAddCustomParam(ShortLinkTransferRule rule, CreateLinkGroupCommand.LinkInfo linkInfo) {
+    private ShortLinkDetailsPO processCustomParameters(ShortLinkTransferRule rule, CreateLinkGroupCommand.LinkInfo linkInfo) {
         String targetUrl = validateSourceUr(rule, linkInfo);
         CreateLinkGroupCommand.CustomParameter parameter = linkInfo.getCustomParameter();
         String paramStr = null;
@@ -71,7 +71,8 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
             } else if ("string".equals(parameter.type())) {
                 paramStr = parameter.properties() == null ? "" : parameter.properties().toString();
             } else {
-                paramStr = String.valueOf(parameter.properties());
+                Object props = parameter.properties();
+                paramStr = props == null ? null : String.valueOf(props);
             }
         }
         ShortLinkDetailsPO detailsPO = new ShortLinkDetailsPO();
@@ -88,7 +89,7 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
         batchLinkResDTO.setBatchLinkMessageDTOList(batchLinkMessageDTOList);
         List<CreateLinkGroupCommand.LinkInfo> linkItems = command.getLinkParams();
         for (CreateLinkGroupCommand.LinkInfo info : linkItems) {
-            ShortLinkDetailsPO detailsPO = targetUrlAddCustomParam(rule, info);
+            ShortLinkDetailsPO detailsPO = processCustomParameters(rule, info);
             String groupShortLink = linkGoDoMainService.createGroupShortLink(rule, detailsPO.getLinkParams(), detailsPO.getTargetUrl()
                     , command.getKeyLength(), info.getWebhookScene(), info.getWebhook(), info.getPhoneNumber());
             BatchLinkMessageDTO batchLinkMessageDTO = new BatchLinkMessageDTO();
