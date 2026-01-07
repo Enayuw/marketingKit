@@ -53,6 +53,13 @@ public class CreateLinkGroupCommand<T> {
         this.linkParams = oneLink;
     }
 
+    /**
+     * 2026/1/5 22:47
+     * Custom parameter
+     * @param type Custom parameter type, {@code string} or {@code object}
+     * @param  properties Custom parameter properties, when type is {@code string}
+     *                    , it is a string value; when type is {@code object}, it is a JSON object
+     */
     public record CustomParameter(String type, Object properties) {
     }
 

@@ -12,6 +12,7 @@ import com.marketingkit.linkgo.domain.linkrule.dto.BatchLinkMessageDTO;
 import com.marketingkit.linkgo.domain.linkrule.dto.BatchLinkResDTO;
 import com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkTransferRule;
 import com.marketingkit.linkgo.domain.linkrule.service.LinkRuleDomainService;
+import com.marketingkit.linkgo.infrastructure.db.po.ShortLinkDetailsPO;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,25 +41,44 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
     public String createGroupShortLink(CreateLinkGroupCommand<CreateLinkGroupCommand.LinkInfo> command) {
         ShortLinkTransferRule rule = getGroupTransferRuleDetail(command);
         CreateLinkGroupCommand.LinkInfo linkInfo = command.getLinkParams();
-        JSONObject jsonObject = null;
+        ShortLinkDetailsPO detailsPO = processCustomParameters(rule, linkInfo);
+        return linkGoDoMainService.createGroupShortLink(rule, detailsPO.getLinkParams(), detailsPO.getTargetUrl()
+                , command.getKeyLength(), linkInfo.getWebhookScene(), linkInfo.getWebhook(), linkInfo.getPhoneNumber());
+    }
+
+
+    /**
+     * 2026/1/5 22:41
+     * Add custom parameters to target link
+     *
+     * @param rule     transfer rule
+     * @param linkInfo link info
+     * @return targetUrl、linkParams
+     */
+    private ShortLinkDetailsPO processCustomParameters(ShortLinkTransferRule rule, CreateLinkGroupCommand.LinkInfo linkInfo) {
         String targetUrl = validateSourceUr(rule, linkInfo);
         CreateLinkGroupCommand.CustomParameter parameter = linkInfo.getCustomParameter();
+        String paramStr = null;
         if (parameter != null) {
             if ("object".equals(parameter.type())) {
                 if (parameter.properties() != null) {
-                    jsonObject = JSONUtil.parseObj(parameter.properties());
+                    JSONObject jsonObject = JSONUtil.parseObj(parameter.properties());
                     targetUrl = linkRuleDomainService.getSourceUrlByLongUrlType(StringUtils.isBlank(rule.getSourceUrl())
                                     ? linkInfo.getTargetUrl() : rule.getSourceUrl(), rule.getParamRule(),
                             jsonObject, rule.getLongUrlType());
+                    paramStr = jsonObject.toString();
                 }
             } else if ("string".equals(parameter.type())) {
-                jsonObject = new JSONObject();
+                paramStr = parameter.properties() == null ? "" : parameter.properties().toString();
             } else {
-                jsonObject = JSONUtil.parseObj(parameter.properties());
+                Object props = parameter.properties();
+                paramStr = props == null ? null : String.valueOf(props);
             }
         }
-        return linkGoDoMainService.createGroupShortLink(rule, jsonObject, targetUrl
-                , command.getKeyLength(), linkInfo.getWebhookScene(), linkInfo.getWebhook(), linkInfo.getPhoneNumber());
+        ShortLinkDetailsPO detailsPO = new ShortLinkDetailsPO();
+        detailsPO.setTargetUrl(targetUrl);
+        detailsPO.setLinkParams(paramStr);
+        return detailsPO;
     }
 
     @Override
@@ -69,28 +89,12 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
         batchLinkResDTO.setBatchLinkMessageDTOList(batchLinkMessageDTOList);
         List<CreateLinkGroupCommand.LinkInfo> linkItems = command.getLinkParams();
         for (CreateLinkGroupCommand.LinkInfo info : linkItems) {
-            String targetUrl = validateSourceUr(rule, info);
-            JSONObject jsonObject = null;
-            CreateLinkGroupCommand.CustomParameter parameter = info.getCustomParameter();
-            if (parameter != null) {
-                if ("object".equals(parameter.type())) {
-                    if (parameter.properties() != null) {
-                        jsonObject = JSONUtil.parseObj(parameter.properties());
-                        targetUrl = linkRuleDomainService.getSourceUrlByLongUrlType(StringUtils.isBlank(rule.getSourceUrl())
-                                        ? info.getTargetUrl() : rule.getSourceUrl(), rule.getParamRule(),
-                                jsonObject, rule.getLongUrlType());
-                    }
-                } else if ("string".equals(parameter.type())) {
-                    jsonObject = new JSONObject();
-                } else {
-                    jsonObject = JSONUtil.parseObj(parameter.properties());
-                }
-            }
-            String groupShortLink = linkGoDoMainService.createGroupShortLink(rule, jsonObject, targetUrl
+            ShortLinkDetailsPO detailsPO = processCustomParameters(rule, info);
+            String groupShortLink = linkGoDoMainService.createGroupShortLink(rule, detailsPO.getLinkParams(), detailsPO.getTargetUrl()
                     , command.getKeyLength(), info.getWebhookScene(), info.getWebhook(), info.getPhoneNumber());
             BatchLinkMessageDTO batchLinkMessageDTO = new BatchLinkMessageDTO();
             batchLinkMessageDTO.setCell(info.getWebhookScene());
-            batchLinkMessageDTO.setLongLinkUrl(targetUrl);
+            batchLinkMessageDTO.setLongLinkUrl(detailsPO.getTargetUrl());
             batchLinkMessageDTO.setShortLinkUrl(groupShortLink);
             batchLinkMessageDTOList.add(batchLinkMessageDTO);
         }

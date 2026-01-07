@@ -269,7 +269,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
     }
 
     @Override
-    public String createGroupShortLink(ShortLinkTransferRule rule, JSONObject jsonParams, String targetUrl
+    public String createGroupShortLink(ShortLinkTransferRule rule, String paramStr, String targetUrl
             , Integer keyLength, String webhookScene, Boolean webhook, String phoneNumber) {
         String shortUrl = null;
         String resultShortUrl;
@@ -319,7 +319,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
                             .targetKey(webhookScene)
                             .validStartDate(rule.getValidStartDate())
                             .validEndDate(rule.getValidEndDate())
-                            .linkParams(jsonParams == null ? null : jsonParams.toString())
+                            .linkParams(paramStr)
                             .createTime(LocalDateTime.now())
                             .updateTime(LocalDateTime.now())
                             .delFlag(0)

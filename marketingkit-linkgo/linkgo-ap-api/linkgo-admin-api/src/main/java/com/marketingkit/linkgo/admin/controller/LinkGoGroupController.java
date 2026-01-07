@@ -121,7 +121,6 @@ public class LinkGoGroupController {
                 customParameter.getType(), customParameter.getProperties());
     }
 
-
     @GetMapping("/getGroup")
     @Operation(summary = "Get group ", description = "get group code")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)

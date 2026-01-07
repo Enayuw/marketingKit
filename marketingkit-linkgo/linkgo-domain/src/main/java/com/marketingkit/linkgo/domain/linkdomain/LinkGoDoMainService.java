@@ -21,5 +21,5 @@ public interface LinkGoDoMainService {
      * 2025/10/27 11:00
      * Create grouped short links
      */
-    String createGroupShortLink(ShortLinkTransferRule rule, JSONObject jsonObject, String targetUrl, Integer keyLength, String webhookScene, Boolean webhook, String phoneNumber);
+    String createGroupShortLink(ShortLinkTransferRule rule, String paramStr, String targetUrl, Integer keyLength, String webhookScene, Boolean webhook, String phoneNumber);
 }
