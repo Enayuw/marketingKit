@@ -3,6 +3,7 @@ package com.marketingkit.linkgo.consumer.consumer;
 import com.marketingkit.common.constants.rocketmq.LinkAccessLogV2Constants;
 import com.marketingkit.linkgo.domain.linkvisitlog.service.AccessLogService;
 import com.marketingkit.linkgo.domain.service.mq.IConsumerService;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.rocketmq.client.consumer.DefaultMQPushConsumer;
 import org.apache.rocketmq.common.message.MessageExt;
 import org.apache.rocketmq.spring.annotation.RocketMQMessageListener;
@@ -25,6 +26,7 @@ import java.nio.charset.StandardCharsets;
         consumerGroup = LinkAccessLogV2Constants.CG_LINK_ACCESS_LOG,
         selectorExpression = LinkAccessLogV2Constants.TAG_LINK_ACCESS_LOG,
         consumeThreadNumber = 2, consumeThreadMax = 32)
+@Slf4j
 public class LinkAccessLogV2Consumer extends BaseMqMessageListener<MessageExt> implements RocketMQListener<MessageExt>
         , RocketMQPushConsumerLifecycleListener {
 
@@ -40,14 +42,14 @@ public class LinkAccessLogV2Consumer extends BaseMqMessageListener<MessageExt> i
     }
 
     @Override
-    protected void handleMessage(MessageExt messageExt) throws Exception {
+    protected void handleMessage(MessageExt messageExt) {
         String message = new String(messageExt.getBody(), StandardCharsets.UTF_8);
         consumerService.consumerRun(messageExt, accessLogService::handleAccessLog, message);
     }
 
     @Override
     protected void overMaxRetryTimesMessage(MessageExt messageExt) {
-
+        log.error("LinkAccessLogV2Consumer over max retry times, message: {}", messageExt);
     }
 
     @Override
@@ -63,7 +65,8 @@ public class LinkAccessLogV2Consumer extends BaseMqMessageListener<MessageExt> i
     @Override
     public void prepareStart(DefaultMQPushConsumer defaultMQPushConsumer) {
         defaultMQPushConsumer.setClientRebalance(false);
-        defaultMQPushConsumer.setPopBatchNums(10);
-        defaultMQPushConsumer.setPullBatchSize(10);
+        defaultMQPushConsumer.setPopBatchNums(3);
+        defaultMQPushConsumer.setPullBatchSize(3);
+        defaultMQPushConsumer.setPopInvisibleTime(180000L);
     }
 }
