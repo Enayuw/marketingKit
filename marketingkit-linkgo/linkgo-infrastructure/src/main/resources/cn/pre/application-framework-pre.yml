@@ -53,6 +53,7 @@ api:
     baseUrl: http://marketing-check
     getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
     getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetail
+    getGeoNamesDetail: ${api.marketingCheck.baseUrl}/ipInfo/getGeoNamesDetail
 
 rocketmq:
   # Multiple NameServer, host:port;host:port, RocketMQProperties
@@ -111,5 +112,11 @@ otherConfig:
     proxy_username: spmarketing
     proxy_password: ek1EIgo9
     proxy_host_zw: 10.100.123.221
+    isProxy: true
   llm:
     user_name: hang.zhou@brgroup.com
+  geoNames:
+    user_name: henry.zhou
+  location:
+    db:
+      path: /opt/data1/inloan/download/marketing/location/db

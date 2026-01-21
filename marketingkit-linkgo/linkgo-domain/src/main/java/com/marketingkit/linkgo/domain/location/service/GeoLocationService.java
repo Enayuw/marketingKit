@@ -15,5 +15,4 @@ public interface GeoLocationService {
 
     Map<String, GeoAttribution> getLocationByIps(List<String> ips);
 
-    String getCountryCodeByChineseName(Integer locationType,String chineseName);
 }

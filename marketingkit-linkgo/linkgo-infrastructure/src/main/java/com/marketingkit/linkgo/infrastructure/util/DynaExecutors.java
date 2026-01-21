@@ -79,7 +79,7 @@ public class DynaExecutors {
         @Override
         public void rejectedExecution(Runnable task, ThreadPoolExecutor executor) {
             DynaExecutors.other.execute(task);
-            DynaExecutors.logger.warn("线程池已经达到边界值，将由other线程池执行，建议加大线程池，{}", executor);
+            DynaExecutors.logger.warn("Thread pool has reached its limit, task will be executed by other pool, consider increasing pool size, {}", executor);
         }
     }
 }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.linkgo.infrastructure.db.mapper.GeoLocationInfoMapper">
+
+
+    <select id="searchByKeyNameAndType"
+            resultType="com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo">
+        select location_type       as locationType,
+               key_name            as keyName,
+               location_name       as locationName,
+               location_ascii_name as locationAsciiName,
+               location_code       as locationCode
+        from geo_location_info
+        where key_name = #{keyName}
+          and location_type = #{locationType}
+    </select>
+
+    <insert id="insertGeoLocationInfo">
+        insert into geo_location_info (location_type,
+                                       key_name,
+                                       location_name,
+                                       location_ascii_name,
+                                       location_code)
+        values (#{geoLocationInfo.locationType},
+                #{geoLocationInfo.keyName},
+                #{geoLocationInfo.locationName},
+                #{geoLocationInfo.locationAsciiName},
+                #{geoLocationInfo.locationCode})
+    </insert>
+
+</mapper>

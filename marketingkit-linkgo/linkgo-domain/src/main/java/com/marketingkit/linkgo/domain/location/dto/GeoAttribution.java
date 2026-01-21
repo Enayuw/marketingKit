@@ -24,24 +24,10 @@ public class GeoAttribution {
      */
     private String originalCity;
 
-    /**
-     * Country Code
-     */
-    private String countryCode;
+    private GeoLocationInfo countryInfo;
 
-    /**
-     * Country
-     */
-    private String country;
+    private GeoLocationInfo regionInfo;
 
-    /**
-     * Region
-     */
-    private String region;
-
-    /**
-     * City
-     */
-    private String city;
+    private GeoLocationInfo cityInfo;
 
 }

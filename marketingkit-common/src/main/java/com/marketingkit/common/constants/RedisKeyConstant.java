@@ -16,4 +16,9 @@ public class RedisKeyConstant {
      */
     public static final String RULE_GROUP_CREATE_RULE = PREFIX.concat("ruleGroup:create:rule");
 
+    /**
+     * Location Transfer Rule
+     */
+    public static final String LOCATION_TRANSFER_RULE = PREFIX.concat("location:transfer:rule");
+
 }

@@ -253,6 +253,23 @@ public class HttpProxyClient {
         }
     }
 
+    public RequestConfig getRequestConfig(Boolean isProxy, Integer sockTimeout, Integer connectTimeout, Integer proxyType) {
+        if (isProxy) {
+            return RequestConfig.custom()
+                    .setSocketTimeout(sockTimeout)
+                    .setConnectTimeout(5000)
+                    .setProxy(new HttpHost(Integer.valueOf(1).equals(proxyType) ? proxyHostZW : proxyHost, proxyPort))
+                    .setConnectionRequestTimeout(5000)
+                    .build();
+        } else {
+            return RequestConfig.custom()
+                    .setSocketTimeout(sockTimeout)
+                    .setConnectTimeout(connectTimeout)
+                    .setConnectionRequestTimeout(1000)
+                    .build();
+        }
+    }
+
     public HashMap<String, String> get(String uri, Boolean isPorxy, String charset) {
         HashMap<String, String> res = new HashMap<>();
         HttpClient httpClient = getHttpClientInner(isPorxy);
@@ -261,7 +278,7 @@ public class HttpProxyClient {
         }
         try {
             HttpGet httpGet = new HttpGet(uri);
-            RequestConfig requestConfig = getRequestConfig(isPorxy, 10000, null);
+            RequestConfig requestConfig = getRequestConfig(isPorxy, 10000, 3000,null);
             httpGet.setConfig(requestConfig);
             log.warn("Request url={},proxy={}", httpGet.getURI().toString(),isPorxy);
             HttpResponse response = httpClient.execute(httpGet);

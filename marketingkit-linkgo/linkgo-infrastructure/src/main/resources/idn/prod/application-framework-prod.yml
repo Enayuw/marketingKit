@@ -69,6 +69,7 @@ api:
     baseUrl: http://marketing-check-idn
     getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
     getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetail
+    getGeoNamesDetail: ${api.marketingCheck.baseUrl}/ipInfo/getGeoNamesDetail
 
 rocketmq:
   # Multiple NameServer, host:port;host:port, RocketMQProperties
@@ -118,3 +119,9 @@ endpoints:
 shortLinkCode:
   codeLengthCustomizeList: ${SHORT_LINK_CODE_LENGTH_CUSTOMIZE:4,10}
 
+otherConfig:
+  geoNames:
+    user_name: henry.zhou
+  location:
+    db:
+      path: /opt/data1/inloan/download/marketing/location/db
