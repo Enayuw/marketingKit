@@ -179,8 +179,8 @@ public class AccessLogServiceImpl implements AccessLogService {
             List<ShortLinkDetailsPO> detailsPOList = shortLinkMapper.selectList(wrapper);
             ShortLinkDetailsPO detail = detailsPOList.get(0);
             Map<String, GeoAttribution> map = geoLocationService.getLocationByIps(Collections.singletonList(userIp));
-            GeoAttribution geoAttribution = map.get(userIp);
-            String countryCode = geoAttribution.getCountryInfo() != null ? geoAttribution.getCountryInfo().getLocationCode() : "";
+            GeoAttribution geoAttribution = map != null ? map.get(userIp) : new GeoAttribution();
+            String countryCode = geoAttribution.getCountryCode();
             Boolean isCountryMatch = isCountryMatch(apiCode, countryCode);
             Boolean isAbnormal = !isCountryMatch || riskResult.isAbnormal();
             String abnormalDeviceReason = riskResult.isAbnormal() ? riskResult.getAbnormalReason() : "";
@@ -207,9 +207,9 @@ public class AccessLogServiceImpl implements AccessLogService {
                     .originalRegion(geoAttribution.getOriginalRegion())
                     .originalCity(geoAttribution.getOriginalCity())
                     .countryCode(countryCode)
-                    .country(geoAttribution.getCountryInfo() != null ? geoAttribution.getCountryInfo().getLocationName() : "")
-                    .region(geoAttribution.getRegionInfo() != null ? geoAttribution.getRegionInfo().getLocationName() : "")
-                    .city(geoAttribution.getCityInfo() != null ? geoAttribution.getCityInfo().getLocationName() : "")
+                    .country(geoAttribution.getCountryName())
+                    .region(geoAttribution.getRegionName())
+                    .city(geoAttribution.getCityName())
                     .status(status)
                     .failureCause(resultFailureCause)
                     .visitTime(visitTime)

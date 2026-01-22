@@ -32,4 +32,24 @@ public class GeoLocationInfo {
         this.locationAsciiName = locationAsciiName;
         this.locationCode = locationCode;
     }
+
+    public Integer getLocationType() {
+        return locationType != null ? locationType : -1;
+    }
+
+    public String getKeyName() {
+        return keyName != null ? keyName : "";
+    }
+
+    public String getLocationName() {
+        return locationName != null ? locationName : "";
+    }
+
+    public String getLocationAsciiName() {
+        return locationAsciiName != null ? locationAsciiName : "";
+    }
+
+    public String getLocationCode() {
+        return locationCode != null ? locationCode : "";
+    }
 }

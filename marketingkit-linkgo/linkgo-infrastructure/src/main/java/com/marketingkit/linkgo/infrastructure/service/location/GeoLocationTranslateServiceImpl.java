@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.CollectionUtils;
 
 import javax.annotation.Resource;
-import java.awt.*;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
@@ -184,7 +183,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
      */
     private boolean isGeoLocationInfoComplete(GeoLocationInfo geoLocationInfo) {
         return geoLocationInfo != null
-                && geoLocationInfo.getLocationType() != null
+                && geoLocationInfo.getLocationType() != -1
                 && StringUtils.isNotBlank(geoLocationInfo.getKeyName())
                 && StringUtils.isNotBlank(geoLocationInfo.getLocationName())
                 && StringUtils.isNotBlank(geoLocationInfo.getLocationAsciiName())

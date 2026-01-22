@@ -125,21 +125,29 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         geoAttribution.setOriginalRegion(originalRegion);
         geoAttribution.setOriginalCity(originalCity);
 
-        GeoLocationInfo countryInfo = new GeoLocationInfo();
-        GeoLocationInfo regionInfo = new GeoLocationInfo();
+        GeoLocationInfo countryInfo = null;
+        GeoLocationInfo regionInfo = null;
 
         if (StringUtils.isNotBlank(originalCountry)) {
             countryInfo = geoLocationTranslateService.translate(originalCountry, LocationType.COUNTRY, null, null);
-            geoAttribution.setCountryInfo(countryInfo);
+            if (countryInfo != null) {
+                geoAttribution.setCountryInfo(countryInfo);
+            }
         }
         if (StringUtils.isNotBlank(originalRegion)) {
-            regionInfo = geoLocationTranslateService.translate(originalRegion, LocationType.REGION, countryInfo.getLocationName(), null);
-            geoAttribution.setRegionInfo(regionInfo);
+            String countryName = countryInfo != null ? countryInfo.getLocationName() : null;
+            regionInfo = geoLocationTranslateService.translate(originalRegion, LocationType.REGION, countryName, null);
+            if (regionInfo != null) {
+                geoAttribution.setRegionInfo(regionInfo);
+            }
         }
         if (StringUtils.isNotBlank(originalCity)) {
-            geoAttribution.setCityInfo(
-                    geoLocationTranslateService.translate(
-                            originalCity, LocationType.CITY, countryInfo.getLocationName(), regionInfo.getLocationName()));
+            String countryName = countryInfo != null ? countryInfo.getLocationName() : null;
+            String regionName = regionInfo != null ? regionInfo.getLocationName() : null;
+            GeoLocationInfo cityInfo = geoLocationTranslateService.translate(originalCity, LocationType.CITY, countryName, regionName);
+            if (cityInfo != null) {
+                geoAttribution.setCityInfo(cityInfo);
+            }
         }
 
         return geoAttribution;
@@ -365,17 +373,17 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 // Fill country field (highest priority)
-                if (result.getCountryInfo() == null && locationData.getCountryInfo() != null) {
+                if (result.getCountryName().isEmpty() && !locationData.getCountryName().isEmpty()) {
                     result.setCountryInfo(locationData.getCountryInfo());
                     result.setOriginalCountry(locationData.getOriginalCountry());
                     logger.warn("IP: {} - Priority {} filled country: {}", ip, priority, locationData.getCountryInfo());
                 }
 
-
                 // Fill region field (requires country match)
-                if (result.getRegionInfo() == null && result.getCountryInfo() != null) {
-                    if (locationData.getRegionInfo() != null &&
-                            result.getCountryInfo().getLocationName().equals(locationData.getCountryInfo().getLocationName())) {
+                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty()) {
+                    if (!locationData.getRegionName().isEmpty() &&
+                            !locationData.getCountryName().isEmpty() &&
+                            result.getCountryName().equals(locationData.getCountryName())) {
                         result.setRegionInfo(locationData.getRegionInfo());
                         result.setOriginalRegion(locationData.getOriginalRegion());
                         logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
@@ -383,10 +391,14 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 // Fill city field (requires both country and region match)
-                if (result.getCityInfo() == null && result.getCountryInfo() != null && result.getRegionInfo() != null) {
-                    if (locationData.getCityInfo() != null &&
-                            result.getCountryInfo().getLocationName().equals(locationData.getCountryInfo().getLocationName()) &&
-                            result.getRegionInfo().getLocationName().equals(locationData.getRegionInfo().getLocationName())) {
+                if (result.getCityName().isEmpty() && 
+                        !result.getCountryName().isEmpty() && 
+                        !result.getRegionName().isEmpty()) {
+                    if (!locationData.getCityName().isEmpty() &&
+                            !locationData.getCountryName().isEmpty() &&
+                            !locationData.getRegionName().isEmpty() &&
+                            result.getCountryName().equals(locationData.getCountryName()) &&
+                            result.getRegionName().equals(locationData.getRegionName())) {
                         result.setCityInfo(locationData.getCityInfo());
                         result.setOriginalCity(locationData.getOriginalCity());
                         logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
@@ -407,10 +419,10 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
         logger.warn("IP: {} - Final result: country={}, region={}, city={}, countryCode={}",
                 ip,
-                result.getCountryInfo() != null ? result.getCountryInfo().getLocationName() : "",
-                result.getRegionInfo() != null ? result.getRegionInfo().getLocationName() : "",
-                result.getCityInfo() != null ? result.getCityInfo().getLocationName() : "",
-                result.getCountryInfo() != null ? result.getCountryInfo().getLocationCode() : "");
+                result.getCountryName(),
+                result.getRegionName(),
+                result.getCityName(),
+                result.getCountryCode());
         return result;
     }
 
@@ -446,8 +458,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             return false;
         }
 
-        return locationData.getCountryInfo() != null &&
-                locationData.getRegionInfo() != null &&
-                locationData.getCityInfo() != null;
+        return !locationData.getCountryName().isEmpty() &&
+                !locationData.getRegionName().isEmpty() &&
+                !locationData.getCityName().isEmpty();
     }
 }

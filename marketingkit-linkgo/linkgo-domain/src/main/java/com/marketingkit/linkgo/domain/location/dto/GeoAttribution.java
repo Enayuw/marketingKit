@@ -30,4 +30,40 @@ public class GeoAttribution {
 
     private GeoLocationInfo cityInfo;
 
+    public GeoLocationInfo getCountryInfo() {
+        if (countryInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return countryInfo;
+    }
+
+    public GeoLocationInfo getRegionInfo() {
+        if (regionInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return regionInfo;
+    }
+
+    public GeoLocationInfo getCityInfo() {
+        if (cityInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return cityInfo;
+    }
+
+    public String getCountryName() {
+        return getCountryInfo().getLocationName();
+    }
+
+    public String getCountryCode() {
+        return getCountryInfo().getLocationCode();
+    }
+
+    public String getRegionName() {
+        return getRegionInfo().getLocationName();
+    }
+
+    public String getCityName() {
+        return getCityInfo().getLocationName();
+    }
 }
