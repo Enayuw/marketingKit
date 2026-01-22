@@ -124,4 +124,4 @@ otherConfig:
     user_name: henry.zhou
   location:
     db:
-      path: /opt/data1/inloan/download/marketing/location/db
+      path: /opt/data/inloan/download/marketing/location/db
