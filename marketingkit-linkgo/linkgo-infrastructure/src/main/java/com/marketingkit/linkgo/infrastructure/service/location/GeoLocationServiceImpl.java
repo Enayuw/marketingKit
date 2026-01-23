@@ -1,6 +1,7 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
 import com.marketingkit.linkgo.domain.location.dto.GeoRequestDTO;
@@ -238,7 +239,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 if ("200".equals(map.get("httpcode"))) {
                     String content = map.get("content");
                     JSONObject jsonObject = JSONObject.parseObject(content);
-                    if ("000000".equals(jsonObject.getString("code"))) {
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
                         body = jsonObject.getJSONObject("data");
                     }
                 }
@@ -287,7 +288,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 logger.warn("inner LLM result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
                     JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
-                    body = jsonObject.getJSONObject("data");
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                        body = jsonObject.getJSONObject("data");
+                    }
                 }
             } else {
                 GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
@@ -297,7 +300,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 if ("200".equals(map.get("httpcode"))) {
                     String content = map.get("content");
                     JSONObject jsonObject = JSONObject.parseObject(content);
-                    if ("000000".equals(jsonObject.getString("code"))) {
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
                         body = jsonObject.getJSONObject("data");
                     }
                 }
