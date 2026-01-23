@@ -69,10 +69,10 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
                     paramStr = jsonObject.toString();
                 }
             } else if ("string".equals(parameter.type())) {
-                paramStr = parameter.properties() == null ? "" : parameter.properties().toString();
+                paramStr = JSONUtil.parseObj(parameter).toString();
             } else {
                 Object props = parameter.properties();
-                paramStr = props == null ? null : String.valueOf(props);
+                paramStr = props == null ? null : JSONUtil.parseObj(parameter).toString();
             }
         }
         ShortLinkDetailsPO detailsPO = new ShortLinkDetailsPO();
