@@ -159,7 +159,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
         } else {
             JSONObject params = new JSONObject();
             params.put("url", searchUrl);
-            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false, MediaType.APPLICATION_JSON_UTF8_VALUE);
             log.warn("open geonames result: {}", JSON.toJSONString(map));
             if ("200".equals(map.get("httpcode"))){
                 String content = map.get("content");
