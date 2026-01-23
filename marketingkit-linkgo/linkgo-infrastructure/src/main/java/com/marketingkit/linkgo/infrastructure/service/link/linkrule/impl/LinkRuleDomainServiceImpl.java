@@ -225,7 +225,8 @@ public class LinkRuleDomainServiceImpl implements LinkRuleDomainService {
         String targetSourceUrl = "";
         // Get corresponding rule from transfer rule table based on code
         Map<String, String> params = new HashMap<>();
-        if (longUrlType.intValue() == LongUrlTypeEnum.FIXED_URL.getValue()) {
+        if (longUrlType.intValue() == LongUrlTypeEnum.FIXED_URL.getValue()
+                || longUrlType.intValue() == LongUrlTypeEnum.DYNAMICS_RL_NOT_SPLICED.getValue()) {
             // Fixed long URL (check if required parameters exist, if yes use the parent link as the long link, save parameters and return, if not return validation failure)
             targetSourceUrl = sourceUrl;
         } else if (longUrlType.intValue() == LongUrlTypeEnum.DYNAMICS_RL.getValue()) {
