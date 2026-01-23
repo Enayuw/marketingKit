@@ -5,6 +5,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
+import com.marketingkit.linkgo.domain.location.dto.GeoNamesRequestDTO;
 import com.marketingkit.linkgo.domain.location.enums.LocationType;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
 import com.marketingkit.linkgo.domain.service.redis.RedisClient;
@@ -157,9 +158,9 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
                 data = JSON.parseObject(content);
             }
         } else {
-            JSONObject params = new JSONObject();
-            params.put("url", searchUrl);
-            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false, MediaType.APPLICATION_JSON_UTF8_VALUE);
+            GeoNamesRequestDTO params = new GeoNamesRequestDTO();
+            params.setUrl(searchUrl);
+            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
             log.warn("open geonames result: {}", JSON.toJSONString(map));
             if ("200".equals(map.get("httpcode"))){
                 String content = map.get("content");
