@@ -329,7 +329,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             getAttributionFromIpByIpInfo(ip);
             getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER);
 //            GeoAttribution locationResult = getLocationByIpWithPriority(ip);
-//            result.put(ip, locationResult);
+            result.put(ip, new GeoAttribution());
         }
 
         return result;
