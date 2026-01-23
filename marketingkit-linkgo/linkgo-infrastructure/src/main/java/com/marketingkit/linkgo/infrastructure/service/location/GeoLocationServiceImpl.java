@@ -324,12 +324,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
         Map<String, GeoAttribution> result = new HashMap<>();
         for (String ip : ips) {
-            getAttributionFromIpByIp2Region(ip);
-            getAttributionFromIpByGeoIp(ip);
-            getAttributionFromIpByIpInfo(ip);
-            getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER);
-//            GeoAttribution locationResult = getLocationByIpWithPriority(ip);
-            result.put(ip, new GeoAttribution());
+            GeoAttribution locationResult = getLocationByIpWithPriority(ip);
+            result.put(ip, locationResult);
         }
 
         return result;
