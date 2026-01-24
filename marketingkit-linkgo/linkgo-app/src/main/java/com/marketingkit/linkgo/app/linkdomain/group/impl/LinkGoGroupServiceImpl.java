@@ -4,6 +4,7 @@ package com.marketingkit.linkgo.app.linkdomain.group.impl;
 import cn.hutool.core.util.ObjectUtil;
 import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
+import com.alibaba.fastjson2.JSON;
 import com.marketingkit.common.exception.BusinessException;
 import com.marketingkit.linkgo.app.command.CreateLinkGroupCommand;
 import com.marketingkit.linkgo.app.linkdomain.group.LinkGoGroupService;
@@ -69,10 +70,10 @@ public class LinkGoGroupServiceImpl implements LinkGoGroupService {
                     paramStr = jsonObject.toString();
                 }
             } else if ("string".equals(parameter.type())) {
-                paramStr = JSONUtil.parseObj(parameter).toString();
+                paramStr = JSON.toJSONString(parameter);
             } else {
                 Object props = parameter.properties();
-                paramStr = props == null ? null : JSONUtil.parseObj(parameter).toString();
+                paramStr = props == null ? null : JSON.toJSONString(props);
             }
         }
         ShortLinkDetailsPO detailsPO = new ShortLinkDetailsPO();
