@@ -87,7 +87,7 @@ public class EntityOptServiceImpl {
                     //If both are not null, compare the specific values
                     if (newValue != null && oldValue != null) {
                         if (!newValue.equals(oldValue)) {
-                            info.append(String.format("[%s]=[%s]->[%s]%n"
+                            info.append(String.format("[%s]=[%s]->[%s]\r\n"
                                     , f.getName()
                                     , oldValue.toString()
                                     , newValue.toString()));
@@ -96,7 +96,7 @@ public class EntityOptServiceImpl {
 
                     //If one is null and one is not null, need to record
                     if (newValue != null && oldValue == null) {
-                        info.append(String.format("[%s]=[null]->[%s]%n"
+                        info.append(String.format("[%s]=[null]->[%s]\r\n"
                                 , f.getName()
                                 , newValue.toString()));
                     }

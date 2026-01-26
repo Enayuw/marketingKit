@@ -14,8 +14,6 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
-import org.springframework.util.ReflectionUtils;
-
 import javax.sql.DataSource;
 import java.lang.reflect.Field;
 import java.util.*;
@@ -93,9 +91,9 @@ public class HikariMetricsConfig extends Collector implements BeanPostProcessor,
     private void configureDynamicDataSources(DynamicRoutingDataSource dynamicDataSource) {
         try {
             Field field = DynamicRoutingDataSource.class.getDeclaredField("dataSourceMap");
-            ReflectionUtils.makeAccessible(field);
+            field.setAccessible(true);
             @SuppressWarnings("unchecked")
-            Map<String, DataSource> dataSourceMap = (Map<String, DataSource>) ReflectionUtils.getField(field, dynamicDataSource);
+            Map<String, DataSource> dataSourceMap = (Map<String, DataSource>) field.get(dynamicDataSource);
 
             if (dataSourceMap != null) {
                 for (Map.Entry<String, DataSource> entry : dataSourceMap.entrySet()) {
@@ -118,8 +116,8 @@ public class HikariMetricsConfig extends Collector implements BeanPostProcessor,
     private HikariDataSource extractHikariDataSource(DataSource dataSource) {
         try {
             for (Field field : dataSource.getClass().getDeclaredFields()) {
-                ReflectionUtils.makeAccessible(field);
-                Object value = ReflectionUtils.getField(field, dataSource);
+                field.setAccessible(true);
+                Object value = field.get(dataSource);
                 if (value instanceof HikariDataSource) {
                     return (HikariDataSource) value;
                 }
