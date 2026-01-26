@@ -412,17 +412,11 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
 
                 // Fill city field (requires both country and region match)
-                if (result.getCityName().isEmpty() &&
-                        !result.getCountryName().isEmpty() &&
-                        !result.getRegionName().isEmpty() && !locationData.getCityName().isEmpty() &&
-                            !locationData.getCountryName().isEmpty() &&
-                            !locationData.getRegionName().isEmpty() &&
-                            result.getCountryName().equals(locationData.getCountryName()) &&
-                            result.getRegionName().equals(locationData.getRegionName())) {
-                        result.setCityInfo(locationData.getCityInfo());
-                        result.setOriginalCity(locationData.getOriginalCity());
-                        logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
-                    }
+                if (canFillCityField(result, locationData)) {
+                    result.setCityInfo(locationData.getCityInfo());
+                    result.setOriginalCity(locationData.getOriginalCity());
+                    logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
+                }
 
 
                 // Early return if all fields are filled
@@ -481,5 +475,36 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         return !locationData.getCountryName().isEmpty() &&
                 !locationData.getRegionName().isEmpty() &&
                 !locationData.getCityName().isEmpty();
+    }
+
+    /**
+     * Check if city field can be filled from locationData
+     * Conditions:
+     * 1. Result's city is empty
+     * 2. Result has both country and region
+     * 3. LocationData has city, country, and region
+     * 4. Country and region match between result and locationData
+     */
+    private boolean canFillCityField(GeoAttribution result, GeoAttribution locationData) {
+        // Result's city must be empty
+        if (!result.getCityName().isEmpty()) {
+            return false;
+        }
+
+        // Result must have both country and region
+        if (result.getCountryName().isEmpty() || result.getRegionName().isEmpty()) {
+            return false;
+        }
+
+        // LocationData must have city, country, and region
+        if (locationData.getCityName().isEmpty() ||
+                locationData.getCountryName().isEmpty() ||
+                locationData.getRegionName().isEmpty()) {
+            return false;
+        }
+
+        // Country and region must match
+        return result.getCountryName().equals(locationData.getCountryName()) &&
+                result.getRegionName().equals(locationData.getRegionName());
     }
 }
