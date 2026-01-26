@@ -15,4 +15,6 @@ public interface GeoLocationService {
 
     Map<String, GeoAttribution> getLocationByIps(List<String> ips);
 
+    Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips);
+
 }

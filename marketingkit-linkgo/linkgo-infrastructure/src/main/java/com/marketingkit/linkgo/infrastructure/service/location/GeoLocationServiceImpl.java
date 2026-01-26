@@ -334,6 +334,26 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         return result;
     }
 
+    @Override
+    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips) {
+
+        Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
+        for (String ip : ips) {
+            Map<String, GeoAttribution> map = new HashMap<>();
+            map.put("IP2Region", getAttributionFromIpByIp2Region(ip));
+            map.put("GeoIp", getAttributionFromIpByGeoIp(ip));
+            map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
+            if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                map.put("INNER LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
+            } else {
+                map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+            }
+            result.put(ip, map);
+        }
+
+        return result;
+    }
+
 
     /**
      * Get location for single IP with priority-based querying and intelligent field completion
@@ -390,8 +410,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 // Fill city field (requires both country and region match)
-                if (result.getCityName().isEmpty() && 
-                        !result.getCountryName().isEmpty() && 
+                if (result.getCityName().isEmpty() &&
+                        !result.getCountryName().isEmpty() &&
                         !result.getRegionName().isEmpty()) {
                     if (!locationData.getCityName().isEmpty() &&
                             !locationData.getCountryName().isEmpty() &&

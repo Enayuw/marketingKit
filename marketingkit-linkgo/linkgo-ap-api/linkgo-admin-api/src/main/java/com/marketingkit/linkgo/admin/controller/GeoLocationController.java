@@ -29,9 +29,10 @@ public class GeoLocationController {
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
     public Result getGeoLocationByIps(@Parameter(name = "ips", required = true) String ips) {
         try {
+
             String[] split = ips.split(",");
             List<String> ipList = Arrays.asList(split);
-            return new Result().setDate(geoLocationService.getLocationByIps(ipList)).success();
+            return new Result().setDate(geoLocationService.getLocationByIpsTest(ipList)).success();
         }catch (Exception e){
             throw new BusinessException(e.getMessage());
         }
