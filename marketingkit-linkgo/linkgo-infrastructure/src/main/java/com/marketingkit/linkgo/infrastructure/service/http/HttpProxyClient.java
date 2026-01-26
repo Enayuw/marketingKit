@@ -76,7 +76,7 @@ public class HttpProxyClient {
      * @return Response map with httpcode and content
      */
     public HashMap<String, String> sendPostRequestWithProxy(String jsonParam, String url, Boolean isProxy) {
-        HttpClient httpClient = getHttpClient(isProxy, null);
+        HttpClient httpClient = getHttpClientInner(isProxy);
         HashMap<String, String> res = new HashMap<>();
         try {
             HttpPost post = new HttpPost(url);
