@@ -17,8 +17,12 @@ public class GetUserIpUtil {
 
     public static String getUserIp(HttpServletRequest request) {
         String ipAddress = null;
+        // test model
+        ipAddress = request.getHeader("TEST-IP");
         // Priority to get X-Forwarded-For header information
-        ipAddress = request.getHeader("X-Forwarded-For");
+        if (!StringUtils.hasLength(ipAddress)) {
+            ipAddress = request.getHeader("X-Forwarded-For");
+        }
         if (!StringUtils.hasLength(ipAddress)) {
             ipAddress = request.getHeader("Proxy-Client-IP");
         }

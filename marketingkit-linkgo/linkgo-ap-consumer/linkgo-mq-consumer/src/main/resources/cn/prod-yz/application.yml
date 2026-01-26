@@ -5,3 +5,6 @@ spring:
     active: prod-yz,framework-prod-yz
   application:
     name: linkgo-mq-consumer
+
+switch:
+  ruleGroupCodeCallback: true

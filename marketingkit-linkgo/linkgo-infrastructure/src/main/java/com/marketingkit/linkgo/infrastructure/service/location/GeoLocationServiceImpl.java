@@ -1,16 +1,17 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
-import com.marketingkit.linkgo.domain.location.dto.GeoLiteCityLocation;
+import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
 import com.marketingkit.linkgo.domain.location.dto.GeoRequestDTO;
 import com.marketingkit.linkgo.domain.location.enums.LocationType;
-import com.marketingkit.linkgo.domain.location.service.GeoLocationDBService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
+import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
 import com.marketingkit.linkgo.infrastructure.config.InternationalConfig;
-import com.marketingkit.linkgo.infrastructure.db.mapper.GeoTranslationPairsMapper;
 import com.marketingkit.linkgo.infrastructure.service.http.HttpProxyClient;
-import com.squareup.okhttp.OkHttpClient;
+import com.maxmind.geoip2.DatabaseReader;
+import com.maxmind.geoip2.model.CityResponse;
 import org.apache.http.Header;
 import org.apache.http.message.BasicHeader;
 import org.lionsoul.ip2region.xdb.LongByteArray;
@@ -22,9 +23,11 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.PostConstruct;
 import javax.annotation.Resource;
-import java.io.IOException;
-import java.io.InputStream;
+import java.io.*;
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.util.*;
 import java.util.Objects;
 
@@ -43,10 +46,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     InternationalConfig internationalConfig;
 
     @Resource
-    GeoLocationDBService geoLocationDBService;
-
-    @Resource
-    private GeoTranslationPairsMapper geoTranslationPairsMapper;
+    GeoLocationTranslateService geoLocationTranslateService;
 
     @Resource
     private HttpProxyClient httpProxyClient;
@@ -60,15 +60,25 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     @Value("${otherConfig.llm.user_name:00}")
     private String llmUserName;
 
-    //inInfo config
+    @Value("${otherConfig.location.db.path:/opt/data1/inloan/download/marketing/location/db}")
+    private String locationDbPath;
+
+    @Value("${otherConfig.proxy.isProxy:false}")
+    private Boolean isProxy;
+
+    //ipInfo config
     private static final String TOKEN = "2e137ebab2c1c7";
     private static final String API_URL = "https://ipinfo.io/";
-    private static final OkHttpClient client = new OkHttpClient();
 
     //ip2Region config
-    private static final String REGION_DB_PATH = "/geolocation/ip2region_v4.xdb";
-    private static final Version VERSION = Version.IPv4;
-    private static final Searcher searcher;
+    private static final String REGION_DB_FILE_IPV4 = "ip2region_v4.xdb";
+    private static final String REGION_DB_FILE_IPV6 = "ip2region_v6.xdb";
+    private Searcher searcherIpv4;
+    private Searcher searcherIpv6;
+
+    //GeoIp config
+    private static final String GEO_DB_FILE = "GeoLite2-City.mmdb";
+    private DatabaseReader reader;
 
     //LLM config
     private static final String AGENT_URL = "https://www.cybotstar.cn/openapi/v1/conversation/dialog/";
@@ -78,34 +88,26 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String AGENT_TOKEN_INNER = "MTc2MTU2NjIyNzIzOQpXbHRLa3NLdk52TEpTNmU1VlpIUFZQR29DZms9";
     private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
 
-    static {
-        try (InputStream in = GeoLocationServiceImpl.class.getResourceAsStream(REGION_DB_PATH)) {
+    @PostConstruct
+    public void initIp2RegionSearcher() {
+        logger.warn("Offline database file path: {}", locationDbPath);
+        try (InputStream regionV4Stream = new FileInputStream(locationDbPath + File.separator + REGION_DB_FILE_IPV4);
+             InputStream regionV6Stream = new FileInputStream(locationDbPath + File.separator + REGION_DB_FILE_IPV6);
+             InputStream geoIpStream = new FileInputStream(locationDbPath + File.separator + GEO_DB_FILE)) {
 
-            if (in == null) {
-                throw new RuntimeException("ip2region xdb not found in classpath: " + REGION_DB_PATH);
-            }
-            byte[] dbBytes = in.readAllBytes();
-            LongByteArray longByteArray = new LongByteArray(dbBytes);
-            searcher = Searcher.newWithBuffer(VERSION, longByteArray);
+            byte[] dbBytesV4 = regionV4Stream.readAllBytes();
+            LongByteArray longByteArrayV4 = new LongByteArray(dbBytesV4);
+            searcherIpv4 = Searcher.newWithBuffer(Version.IPv4, longByteArrayV4);
+
+            byte[] dbBytesV6 = regionV6Stream.readAllBytes();
+            LongByteArray longByteArrayV6 = new LongByteArray(dbBytesV6);
+            searcherIpv6 = Searcher.newWithBuffer(Version.IPv6, longByteArrayV6);
+
+            reader = new DatabaseReader.Builder(geoIpStream).build();
 
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            logger.error("Failed to initialize!", e);
         }
-    }
-
-    /**
-     * Check if the given string is a country code format (2-3 uppercase letters)
-     *
-     * @param str string to check
-     * @return true if it looks like a country code, false otherwise
-     */
-    private boolean isCountryCodeFormat(String str) {
-        if (StringUtils.isBlank(str)) {
-            return false;
-        }
-        String trimmed = str.trim();
-        // Country codes are typically 2-3 uppercase letters (ISO 3166-1 alpha-2 or alpha-3)
-        return trimmed.length() >= 2 && trimmed.length() <= 3 && trimmed.matches("^[A-Z]+$");
     }
 
     /**
@@ -124,40 +126,31 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         geoAttribution.setOriginalRegion(originalRegion);
         geoAttribution.setOriginalCity(originalCity);
 
-        // Store translated values
-        String translatedCountry = geoLocationDBService.translate(LocationType.COUNTRY, originalCountry);
-        geoAttribution.setCountry(translatedCountry);
-        geoAttribution.setRegion(geoLocationDBService.translate(LocationType.REGION, originalRegion));
-        geoAttribution.setCity(geoLocationDBService.translate(LocationType.CITY, originalCity));
+        GeoLocationInfo countryInfo = null;
+        GeoLocationInfo regionInfo = null;
 
-        // Set countryCode: if originalCountry is a country code format, use it directly; otherwise, translate from Chinese name
-        if (isCountryCodeFormat(originalCountry)) {
-            geoAttribution.setCountryCode(originalCountry.trim().toUpperCase());
-        } else if (StringUtils.isNotBlank(translatedCountry)) {
-            // Try to get country code from translated Chinese name
-            String countryCode = getCountryCodeByChineseName(LocationType.COUNTRY.getCode(), translatedCountry);
-            geoAttribution.setCountryCode(StringUtils.isNotBlank(countryCode) ? countryCode : "");
-        } else {
-            geoAttribution.setCountryCode("");
+        if (StringUtils.isNotBlank(originalCountry)) {
+            countryInfo = geoLocationTranslateService.translate(originalCountry, LocationType.COUNTRY, null, null);
+            if (countryInfo != null) {
+                geoAttribution.setCountryInfo(countryInfo);
+            }
+        }
+        if (StringUtils.isNotBlank(originalRegion)) {
+            String countryName = countryInfo != null ? countryInfo.getLocationName() : null;
+            regionInfo = geoLocationTranslateService.translate(originalRegion, LocationType.REGION, countryName, null);
+            if (regionInfo != null) {
+                geoAttribution.setRegionInfo(regionInfo);
+            }
+        }
+        if (StringUtils.isNotBlank(originalCity)) {
+            String countryName = countryInfo != null ? countryInfo.getLocationName() : null;
+            String regionName = regionInfo != null ? regionInfo.getLocationName() : null;
+            GeoLocationInfo cityInfo = geoLocationTranslateService.translate(originalCity, LocationType.CITY, countryName, regionName);
+            if (cityInfo != null) {
+                geoAttribution.setCityInfo(cityInfo);
+            }
         }
 
-        return geoAttribution;
-    }
-
-    /**
-     * Build an empty GeoAttribution object with all fields set to empty string
-     *
-     * @return empty GeoAttribution object
-     */
-    private static GeoAttribution buildEmptyGeoAttribution() {
-        GeoAttribution geoAttribution = new GeoAttribution();
-        geoAttribution.setOriginalCountry("");
-        geoAttribution.setOriginalRegion("");
-        geoAttribution.setOriginalCity("");
-        geoAttribution.setCountryCode("");
-        geoAttribution.setCountry("");
-        geoAttribution.setRegion("");
-        geoAttribution.setCity("");
         return geoAttribution;
     }
 
@@ -169,6 +162,11 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      */
     public GeoAttribution getAttributionFromIpByIp2Region(String ip) {
         try {
+            InetAddress inetAddress = InetAddress.getByName(ip);
+            Searcher searcher = inetAddress instanceof Inet4Address ? searcherIpv4 : searcherIpv6;
+            if (searcher == null) {
+                throw new IllegalStateException("ip2region searcher not initialized");
+            }
             String result = searcher.search(ip);
             logger.warn("Ip2Region result:{}", result);
             String[] parts = result.split("\\|");
@@ -179,35 +177,39 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             return buildGeoAttribution(originalCountry, originalRegion, originalCity);
         } catch (Exception e) {
             logger.error("Ip2Region query failed for IP: {}, error: {}", ip, e.getMessage());
-            return buildEmptyGeoAttribution();
+            return new GeoAttribution();
         }
     }
 
     /**
-     * implement by GeoIp (Database version)
+     * implement by GeoIp
      *
      * @param ip single ip address
      * @return location info
      */
     public GeoAttribution getAttributionFromIpByGeoIp(String ip) {
         try {
-            // Use database query instead of file reading
-            GeoLiteCityLocation location = geoLocationDBService.getLocationByIp(ip);
-            logger.warn("GeoIp result:{}", location.toString());
-            if (location != null) {
-                // Use geographic location information from database
-                String originalCountry = location.getCountryName();
-                String originalRegion = location.getSubdivision1Name();  // Use first-level administrative division as region
-                String originalCity = location.getCityName();
+
+            InetAddress ipAddress = InetAddress.getByName(ip);
+            CityResponse response = reader.city(ipAddress);
+            logger.warn("GeoIp result:{}", response);
+            if (response != null) {
+                String originalCountry = response.getCountry().getName();
+                String originalRegion = "";
+                if (!response.getSubdivisions().isEmpty()) {
+                    originalRegion = response.getSubdivisions().get(0).getName();
+                }
+                String originalCity = response.getCity().getName();
                 logger.warn("GeoIp: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
                 return buildGeoAttribution(originalCountry, originalRegion, originalCity);
             } else {
-                // If database query returns no results, set default values
-                return buildEmptyGeoAttribution();
+                // If file query returns no results, set default values
+                return new GeoAttribution();
             }
+
         } catch (Exception e) {
             logger.error("GeoIp query failed for IP: {}, error: {}", ip, e.getMessage());
-            return buildEmptyGeoAttribution();
+            return new GeoAttribution();
         }
     }
 
@@ -223,7 +225,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         try {
             JSONObject body = new JSONObject();
             if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                HashMap<String, String> map = httpProxyClient.get(url, true, null);
+                HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
                 logger.warn("inner ipInfo result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
                     String content = map.get("content");
@@ -234,25 +236,30 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 geoRequestDTO.setIp(ip);
                 HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
                 logger.warn("open ipInfo result:{}", map.toString());
-                if ("000000".equals(map.get("code"))) {
-                    String content = map.get("data");
-                    body = JSONObject.parseObject(content);
+                if ("200".equals(map.get("httpcode"))) {
+                    String content = map.get("content");
+                    JSONObject jsonObject = JSONObject.parseObject(content);
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                        body = jsonObject.getJSONObject("data");
+                    }
                 }
             }
+
             if (!body.isEmpty()) {
                 String originalCountry = body.getString(LocationType.COUNTRY.getType());
                 String originalRegion = body.getString(LocationType.REGION.getType());
                 String originalCity = body.getString(LocationType.CITY.getType());
                 if (StringUtils.isBlank(originalCountry) && StringUtils.isBlank(originalRegion) && StringUtils.isBlank(originalCity)) {
-                    return buildEmptyGeoAttribution();
+                    return new GeoAttribution();
                 }
                 logger.warn("ipInfo: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
                 geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
             }
+
             return geoAttribution;
         } catch (Exception e) {
             logger.error("IpInfo query failed for IP: {}, error: {}", ip, e.getMessage());
-            return buildEmptyGeoAttribution();
+            return new GeoAttribution();
         }
     }
 
@@ -277,35 +284,41 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                         new BasicHeader("Content-Type", "application/json"),
                         new BasicHeader("cybertron-robot-key", agentKey)
                 };
-                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL, true, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
+                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL, isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
                 logger.warn("inner LLM result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
-                    String content = map.get("content");
-                    body = JSONObject.parseObject(content);
+                    JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                        body = jsonObject.getJSONObject("data");
+                    }
                 }
             } else {
                 GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
                 geoRequestDTO.setIp(ip);
                 HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
                 logger.warn("open LLM result:{}", map.toString());
-                if ("200".equals(map.get("code"))) {
-                    String message = map.get("message");
-                    body = JSONObject.parseObject(message);
+                if ("200".equals(map.get("httpcode"))) {
+                    String content = map.get("content");
+                    JSONObject jsonObject = JSONObject.parseObject(content);
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                        body = jsonObject.getJSONObject("data");
+                    }
                 }
             }
-            if ("000000".equals(body.get("code"))) {
-                JSONObject data = (JSONObject) body.get("data");
-                JSONObject answer = JSONObject.parseObject(data.get("answer").toString());
+
+            if (!body.isEmpty()) {
+                JSONObject answer = body.getJSONObject("answer");
                 String originalCountry = answer.getString(LocationType.COUNTRY.getType());
                 String originalRegion = answer.getString(LocationType.REGION.getType());
                 String originalCity = answer.getString(LocationType.CITY.getType());
                 logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
                 geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
             }
+
             return geoAttribution;
         } catch (Exception e) {
             logger.error("LLM query failed for IP: {}, error: {}", ip, e.getMessage());
-            return buildEmptyGeoAttribution();
+            return new GeoAttribution();
         }
     }
 
@@ -322,18 +335,25 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     @Override
-    public String getCountryCodeByChineseName(Integer locationType, String chineseName) {
-        try {
-            String locationCode = geoTranslationPairsMapper.getCountryCodeByChineseName(locationType, chineseName);
-            if (locationCode != null) {
-                return locationCode;
+    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips) {
+
+        Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
+        for (String ip : ips) {
+            Map<String, GeoAttribution> map = new HashMap<>();
+            map.put("IP2Region", getAttributionFromIpByIp2Region(ip));
+            map.put("GeoIp", getAttributionFromIpByGeoIp(ip));
+            map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
+            if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                map.put("INNER LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
             } else {
-                return "";
+                map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
             }
-        } catch (Exception e) {
-            return "";
+            result.put(ip, map);
         }
+
+        return result;
     }
+
 
     /**
      * Get location for single IP with priority-based querying and intelligent field completion
@@ -359,7 +379,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         }
 
         // Initialize result object
-        GeoAttribution result = buildEmptyGeoAttribution();
+        GeoAttribution result = new GeoAttribution();
 
         // Query each priority in order
         for (Integer priority : priorities) {
@@ -372,45 +392,35 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 // Fill country field (highest priority)
-                if (StringUtils.isBlank(result.getCountry())) {
-                    if (!StringUtils.isBlank(locationData.getCountry())) {
-                        result.setCountry(locationData.getCountry());
-                        result.setOriginalCountry(locationData.getOriginalCountry());
-                        // Also fill countryCode if available
-                        if (StringUtils.isNotBlank(locationData.getCountryCode())) {
-                            result.setCountryCode(locationData.getCountryCode());
-                        } else if (StringUtils.isNotBlank(locationData.getOriginalCountry()) && isCountryCodeFormat(locationData.getOriginalCountry())) {
-                            // If originalCountry is a country code format, use it directly
-                            result.setCountryCode(locationData.getOriginalCountry().trim().toUpperCase());
-                        } else if (StringUtils.isNotBlank(locationData.getCountry())) {
-                            // Try to get country code from translated Chinese name
-                            String countryCode = getCountryCodeByChineseName(LocationType.COUNTRY.getCode(), locationData.getCountry());
-                            if (StringUtils.isNotBlank(countryCode)) {
-                                result.setCountryCode(countryCode);
-                            }
-                        }
-                        logger.warn("IP: {} - Priority {} filled country: {}", ip, priority, locationData.getCountry());
-                    }
+                if (result.getCountryName().isEmpty() && !locationData.getCountryName().isEmpty()) {
+                    result.setCountryInfo(locationData.getCountryInfo());
+                    result.setOriginalCountry(locationData.getOriginalCountry());
+                    logger.warn("IP: {} - Priority {} filled country: {}", ip, priority, locationData.getCountryInfo());
                 }
 
                 // Fill region field (requires country match)
-                if (StringUtils.isBlank(result.getRegion()) && !StringUtils.isBlank(result.getCountry())) {
-                    if (!StringUtils.isBlank(locationData.getRegion()) &&
-                            result.getCountry().equals(locationData.getCountry())) {
-                        result.setRegion(locationData.getRegion());
+                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty()) {
+                    if (!locationData.getRegionName().isEmpty() &&
+                            !locationData.getCountryName().isEmpty() &&
+                            result.getCountryName().equals(locationData.getCountryName())) {
+                        result.setRegionInfo(locationData.getRegionInfo());
                         result.setOriginalRegion(locationData.getOriginalRegion());
-                        logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegion());
+                        logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
                     }
                 }
 
                 // Fill city field (requires both country and region match)
-                if (StringUtils.isBlank(result.getCity()) && !StringUtils.isBlank(result.getCountry()) && !StringUtils.isBlank(result.getRegion())) {
-                    if (!StringUtils.isBlank(locationData.getCity()) &&
-                            result.getCountry().equals(locationData.getCountry()) &&
-                            result.getRegion().equals(locationData.getRegion())) {
-                        result.setCity(locationData.getCity());
+                if (result.getCityName().isEmpty() &&
+                        !result.getCountryName().isEmpty() &&
+                        !result.getRegionName().isEmpty()) {
+                    if (!locationData.getCityName().isEmpty() &&
+                            !locationData.getCountryName().isEmpty() &&
+                            !locationData.getRegionName().isEmpty() &&
+                            result.getCountryName().equals(locationData.getCountryName()) &&
+                            result.getRegionName().equals(locationData.getRegionName())) {
+                        result.setCityInfo(locationData.getCityInfo());
                         result.setOriginalCity(locationData.getOriginalCity());
-                        logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCity());
+                        logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
                     }
                 }
 
@@ -426,17 +436,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             }
         }
 
-        // Ensure countryCode is filled if country is available but countryCode is empty
-        if (StringUtils.isNotBlank(result.getCountry()) && StringUtils.isBlank(result.getCountryCode())) {
-            // Try to get country code from translated Chinese name
-            String countryCode = getCountryCodeByChineseName(LocationType.COUNTRY.getCode(), result.getCountry());
-            if (StringUtils.isNotBlank(countryCode)) {
-                result.setCountryCode(countryCode);
-            }
-        }
-
         logger.warn("IP: {} - Final result: country={}, region={}, city={}, countryCode={}",
-                ip, result.getCountry(), result.getRegion(), result.getCity(), result.getCountryCode());
+                ip,
+                result.getCountryName(),
+                result.getRegionName(),
+                result.getCityName(),
+                result.getCountryCode());
         return result;
     }
 
@@ -472,12 +477,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             return false;
         }
 
-        String country = locationData.getCountry();
-        String region = locationData.getRegion();
-        String city = locationData.getCity();
-
-        return StringUtils.isNotBlank(country) &&
-                StringUtils.isNotBlank(region) &&
-                StringUtils.isNotBlank(city);
+        return !locationData.getCountryName().isEmpty() &&
+                !locationData.getRegionName().isEmpty() &&
+                !locationData.getCityName().isEmpty();
     }
 }

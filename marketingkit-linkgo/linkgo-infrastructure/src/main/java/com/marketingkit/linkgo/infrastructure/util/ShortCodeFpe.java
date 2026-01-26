@@ -2,16 +2,16 @@ package com.marketingkit.linkgo.infrastructure.util;
 
 public final class ShortCodeFpe {private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    // Feistel网络轮数，4轮已经足够提供良好的混淆效果
+    // Number of Feistel network rounds, 4 rounds are sufficient for good obfuscation
     private static final int FEISTEL_ROUNDS = 4;
-    // 轮密钥，这些值是固定的，也可以从外部配置中读取以增加安全性
+    // Round keys, these values are fixed but can be read from external configuration for enhanced security
     private static final int[] ROUND_KEYS = new int[]{0x12345678, 0x87654321, 0xabcdef01, 0x10fedcba};
 
     /**
-     * 对外暴露的主要方法：根据唯一的数据库ID生成短链码
+     * Main public method: generates a short code based on a unique database ID
      *
-     * @param id 数据库中唯一的自增ID
-     * @return 定长的、无规律的、唯一的短链码
+     * @param id unique auto-increment ID from database
+     * @return fixed-length, non-predictable, unique short code
      */
     public static String generate(long id) {
         long encryptedId = encryptId(id);
@@ -19,10 +19,10 @@ public final class ShortCodeFpe {private static final String BASE_62_CHARS = "01
     }
 
     /**
-     * 将混淆后的ID进行Base62编码
+     * Encodes the obfuscated ID using Base62 encoding
      *
-     * @param num 混淆后的ID
-     * @return Base62编码字符串
+     * @param num obfuscated ID
+     * @return Base62 encoded string
      */
     private static String convertTo62(long num) {
         if (num == 0) {
@@ -38,11 +38,11 @@ public final class ShortCodeFpe {private static final String BASE_62_CHARS = "01
     }
 
     /**
-     * 使用Feistel网络对64位ID进行混淆（加密）
-     * 将64位ID分成左右两部分（各32位），然后进行多轮迭代混淆
+     * Uses Feistel network to obfuscate (encrypt) a 64-bit ID
+     * Splits the 64-bit ID into left and right halves (32 bits each), then performs multiple rounds of iterative obfuscation
      *
-     * @param id 原始ID
-     * @return 混淆后的ID
+     * @param id original ID
+     * @return obfuscated ID
      */
     public static long encryptId(long id) {
         int left = (int) (id >>> 32);
@@ -54,15 +54,15 @@ public final class ShortCodeFpe {private static final String BASE_62_CHARS = "01
             right = temp ^ feistelF(right, ROUND_KEYS[i]);
         }
 
-        // 最后将左右两部分重新组合成64位long
+        // Finally reassemble the left and right halves into a 64-bit long
         return ((long) right << 32) | (left & 0xFFFFFFFFL);
     }
 
     /**
-     * Feistel网络的逆向操作，用于解密ID
+     * Reverse operation of Feistel network, used to decrypt ID
      *
-     * @param encryptedId 混淆后的ID
-     * @return 原始ID
+     * @param code the short code to decrypt
+     * @return original ID
      */
     public static long decryptIdFromCode(String code) {
         long encryptedId = Base62Converter.toBase10(code);
@@ -79,48 +79,48 @@ public final class ShortCodeFpe {private static final String BASE_62_CHARS = "01
     }
 
     /**
-     * Feistel网络的核心F函数（轮函数）
-     * F函数的设计对混淆效果至关重要，这里使用位运算组合来达到雪崩效应
+     * Core F function (round function) of the Feistel network
+     * The design of the F function is crucial for obfuscation; bit operations are combined to achieve avalanche effect
      *
-     * @param half 32位输入 (ID的右半部分)
-     * @param key  轮密钥
-     * @return 32位输出
+     * @param half 32-bit input (right half of ID)
+     * @param key  round key
+     * @return 32-bit output
      */
     private static int feistelF(int half, int key) {
         half ^= key;
-        // 使用乘法和一个经典的幻数来增强扩散效果
+        // Use multiplication with a classic magic number to enhance diffusion effect
         long product = (half & 0xFFFFFFFFL) * 0x9E3779B9L;
         int high = (int) (product >>> 32);
         int low = (int) product;
-        // 循环左移增加非线性
+        // Left rotation to add non-linearity
         return Integer.rotateLeft(high ^ low, 7);
     }
 
     /**
-     * main函数用于演示和测试
+     * Main function for demonstration and testing
      */
     public static void main(String[] args) {
-        System.out.println("--- 演示Feistel网络生成短链码 ---");
+        System.out.println("--- Demonstrating Feistel network short code generation ---");
         for (int i = 1; i <= 20; i++) {
             long id = 1000000L + i;
             String shortCode = generate(id);
             long decryptedId = decryptIdFromCode(shortCode);
 
-            System.out.printf("原始ID: %-10d -> 短码: %-8s -> 解码后ID: %-10d -> 校验: %s\n",
-                    id, shortCode, decryptedId, id == decryptedId ? "成功" : "失败");
+            System.out.printf("Original ID: %-10d -> Short Code: %-8s -> Decoded ID: %-10d -> Verification: %s\n",
+                    id, shortCode, decryptedId, id == decryptedId ? "Success" : "Failed");
         }
     }
 }
 
 /**
- * 独立的Base62转换工具类，用于解码
+ * Standalone Base62 conversion utility class for decoding
  */
 class Base62Converter {
     private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
     private static final int BASE = BASE_62_CHARS.length();
 
     /**
-     * 将Base62编码的字符串解码为10进制数字
+     * Decodes a Base62 encoded string to a decimal number
      */
     public static long toBase10(String str) {
         long num = 0;

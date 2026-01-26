@@ -103,5 +103,11 @@ otherConfig:
     proxy_username: spmarketing
     proxy_password: ek1EIgo9
     proxy_host_zw: 10.100.123.221
+    isProxy: false
   llm:
     user_name: hang.zhou@brgroup.com
+  geoNames:
+    user_name: henry.zhou
+  location:
+    db:
+      path: /opt/data1/inloan/download/marketing/location/db

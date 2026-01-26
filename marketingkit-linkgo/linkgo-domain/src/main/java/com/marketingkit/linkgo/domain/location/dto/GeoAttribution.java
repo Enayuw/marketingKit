@@ -24,24 +24,46 @@ public class GeoAttribution {
      */
     private String originalCity;
 
-    /**
-     * Country Code
-     */
-    private String countryCode;
+    private GeoLocationInfo countryInfo;
 
-    /**
-     * Country
-     */
-    private String country;
+    private GeoLocationInfo regionInfo;
 
-    /**
-     * Region
-     */
-    private String region;
+    private GeoLocationInfo cityInfo;
 
-    /**
-     * City
-     */
-    private String city;
+    public GeoLocationInfo getCountryInfo() {
+        if (countryInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return countryInfo;
+    }
 
+    public GeoLocationInfo getRegionInfo() {
+        if (regionInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return regionInfo;
+    }
+
+    public GeoLocationInfo getCityInfo() {
+        if (cityInfo == null) {
+            return new GeoLocationInfo();
+        }
+        return cityInfo;
+    }
+
+    public String getCountryName() {
+        return getCountryInfo().getLocationName();
+    }
+
+    public String getCountryCode() {
+        return getCountryInfo().getLocationCode();
+    }
+
+    public String getRegionName() {
+        return getRegionInfo().getLocationName();
+    }
+
+    public String getCityName() {
+        return getCityInfo().getLocationName();
+    }
 }
