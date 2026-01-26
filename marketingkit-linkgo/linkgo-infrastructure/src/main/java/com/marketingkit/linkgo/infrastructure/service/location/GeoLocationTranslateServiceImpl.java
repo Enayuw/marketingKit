@@ -384,13 +384,4 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
         }
         return 0;
     }
-
-
-    public static void main(String[] args) {
-        String a = "asda";
-        String b = "";
-        String c = "";
-        boolean flag = StringUtils.isNotBlank(a) && StringUtils.isNotBlank(b) && StringUtils.isNotBlank(c);
-        System.out.println("flag = " + flag);
-    }
 }
