@@ -87,7 +87,7 @@ public class LinkGoGroupController {
             @Parameter(name = "Short link batch generation request", required = true)
             @RequestBody @Validated ShortLinkCreateDTO<ShortLinkCreateDTO.LinkItems> batchCreateDTO) {
         ShortLinkCreateDTO.LinkItems linkParams = batchCreateDTO.getLinkParams();
-        List<ShortLinkCreateDTO.LinkInfo> linkItems = linkParams.getLinkItems();
+        List<ShortLinkCreateDTO.LinkInfo> linkItems = linkParams.getLinkItemList();
         if (CollectionUtils.isEmpty(linkItems) || linkItems.size() > 500) {
             return new ApiResult<List<BatchShortLinkCreateResponseDTO>>().setMessage("linkItems is empty or size > 500")
                     .fail(ServiceResultEnum.BUSINESS_ERROR);
@@ -124,16 +124,20 @@ public class LinkGoGroupController {
     @GetMapping("/getGroup")
     @Operation(summary = "Get group ", description = "get group code")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
-    public ApiResult<String> getGroupCode(@Parameter(name = "groupName", description = "Group Name", required = true) @RequestParam(name = "groupName") String groupName
-            , @Parameter(description = "Jump target link") @RequestParam(name = "sourceUrl", required = false) String sourceUrl
-            , @Parameter(description = "Validity days") @RequestParam(name = "validPeriodDay", required = false) Integer validPeriodDay
-            , @Parameter(description = "Validity start time, format: yyyy-MM-dd") @RequestParam(name = "validStartDate", required = false) String validStartDate
-            , @Parameter(description = "Unique identification key") @RequestParam(name = "targetKey", required = false) String targetKey
-            , @Parameter(description = "Long chain type: 1: Fixed long chain rules, 2: Dynamic long chain rules, 3: Dynamic long chain rules (not spliced)")
-                                          @RequestParam(name = "longUrlType", required = false) Byte longUrlType
-            , @Parameter(description = "Parameter rules，e.g:{\"mapper\":[]}") @RequestParam(name = "paramRule", required = false) String paramRule
-            , @Parameter(description = "Short domain name") @RequestParam(name = "shortDomain", required = false) String shortDomain
-            , @Parameter(description = "System type: IN=internal, EX=external") @RequestParam(name = "sysType", required = false) String sysType
+    public ApiResult<String> getGroupCode(
+            @Parameter(name = "groupName", description = "Group Name", required = true)
+            @RequestParam(name = "groupName") String groupName,
+            @Parameter(description = "Jump target link") @RequestParam(name = "sourceUrl", required = false) String sourceUrl,
+            @Parameter(description = "Validity days") @RequestParam(name = "validPeriodDay", required = false) Integer validPeriodDay,
+            @Parameter(description = "Validity start time, format: yyyy-MM-dd")
+            @RequestParam(name = "validStartDate", required = false) String validStartDate,
+            @Parameter(description = "Unique identification key")
+            @RequestParam(name = "targetKey", required = false) String targetKey,
+            @Parameter(description = "Long chain type: 1: Fixed long chain rules, 2: Dynamic long chain rules, 3: Dynamic long chain rules (not spliced)")
+            @RequestParam(name = "longUrlType", required = false) Byte longUrlType,
+            @Parameter(description = "Parameter rules，e.g:{\"mapper\":[]}") @RequestParam(name = "paramRule", required = false) String paramRule,
+            @Parameter(description = "Short domain name") @RequestParam(name = "shortDomain", required = false) String shortDomain,
+            @Parameter(description = "System type: IN=internal, EX=external") @RequestParam(name = "sysType", required = false) String sysType
     ) {
         String groupCode = shortLinkTransferRuleGroupService.createGroup(
                 new TransferRuleGroupCommand(groupName, sourceUrl, validPeriodDay, validStartDate, targetKey
