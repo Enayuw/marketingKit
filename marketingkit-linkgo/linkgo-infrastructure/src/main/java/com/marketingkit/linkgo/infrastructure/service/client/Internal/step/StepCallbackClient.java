@@ -120,6 +120,17 @@ public class StepCallbackClient {
     }
 
     /**
+     * Simulate timeout by sleeping for specified milliseconds
+     */
+    private void simulateTimeout(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
      * Update callback log
      */
     private void updateCallbackLog(InterfaceCallLogPO callbackLog, String httpCode, String content, 
@@ -178,13 +189,7 @@ public class StepCallbackClient {
                     return new Result<String>().setCode(ResultCode.FAIL.getValue()).setMessage(errorMsg);
 
                 case "TIMEOUT":
-                    // Simulate timeout
-                    try {
-                        // 10 second timeout
-                        Thread.sleep(10000);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
+                    simulateTimeout(10000);
                     long duration2 = System.currentTimeMillis() - startTime;
                     String timeoutMsg = "Mock: Request timeout";
                     updateCallbackLog(callbackLog, "408", timeoutMsg, duration2, timeoutMsg);

@@ -1,6 +1,8 @@
 package com.marketingkit.linkgo.infrastructure.util;
 
-public final class ShortCodeFpe {private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+public  class ShortCodeFpe {
+
+    private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
     // Number of Feistel network rounds, 4 rounds are sufficient for good obfuscation
     private static final int FEISTEL_ROUNDS = 4;
@@ -100,33 +102,29 @@ public final class ShortCodeFpe {private static final String BASE_62_CHARS = "01
      * Main function for demonstration and testing
      */
     public static void main(String[] args) {
-        System.out.println("--- Demonstrating Feistel network short code generation ---");
         for (int i = 1; i <= 20; i++) {
             long id = 1000000L + i;
             String shortCode = generate(id);
             long decryptedId = decryptIdFromCode(shortCode);
-
-            System.out.printf("Original ID: %-10d -> Short Code: %-8s -> Decoded ID: %-10d -> Verification: %s\n",
-                    id, shortCode, decryptedId, id == decryptedId ? "Success" : "Failed");
         }
     }
-}
-
-/**
- * Standalone Base62 conversion utility class for decoding
- */
-class Base62Converter {
-    private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
-    private static final int BASE = BASE_62_CHARS.length();
 
     /**
-     * Decodes a Base62 encoded string to a decimal number
+     * Base62 conversion utility class for decoding
      */
-    public static long toBase10(String str) {
-        long num = 0;
-        for (int i = 0; i < str.length(); i++) {
-            num = num * BASE + BASE_62_CHARS.indexOf(str.charAt(i));
+    private static class Base62Converter {
+        private static final String BASE_62_CHARS = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        private static final int BASE = BASE_62_CHARS.length();
+
+        /**
+         * Decodes a Base62 encoded string to a decimal number
+         */
+        public static long toBase10(String str) {
+            long num = 0;
+            for (int i = 0; i < str.length(); i++) {
+                num = num * BASE + BASE_62_CHARS.indexOf(str.charAt(i));
+            }
+            return num;
         }
-        return num;
     }
 }

@@ -338,7 +338,8 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
                             , e.getMessage(), shortCode, webhookScene);
                     count++;
                 } catch (Exception e) {
-                    log.warn(AlertLog.buildWarnMessage(AlarmSendCodeEnum.SHORTLINK_SERVICEERROR.getCode(), "Failed to generate link! Error message: " +
+                    log.warn(AlertLog.buildWarnMessage(AlarmSendCodeEnum.SHORTLINK_SERVICEERROR.getCode(),
+                            "Failed to generate link! Error message: " +
                             "e.getMessage(),"), e);
                     throw new BusinessException(e.getMessage());
                 }

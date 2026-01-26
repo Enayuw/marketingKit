@@ -133,7 +133,8 @@ public class LinkGoGroupController {
             @RequestParam(name = "validStartDate", required = false) String validStartDate,
             @Parameter(description = "Unique identification key")
             @RequestParam(name = "targetKey", required = false) String targetKey,
-            @Parameter(description = "Long chain type: 1: Fixed long chain rules, 2: Dynamic long chain rules, 3: Dynamic long chain rules (not spliced)")
+            @Parameter(description = "Long chain type: 1: Fixed long chain rules, " +
+                    "2: Dynamic long chain rules, 3: Dynamic long chain rules (not spliced)")
             @RequestParam(name = "longUrlType", required = false) Byte longUrlType,
             @Parameter(description = "Parameter rules，e.g:{\"mapper\":[]}") @RequestParam(name = "paramRule", required = false) String paramRule,
             @Parameter(description = "Short domain name") @RequestParam(name = "shortDomain", required = false) String shortDomain,

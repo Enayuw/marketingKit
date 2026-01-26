@@ -34,11 +34,11 @@ public class ShortLinkTransferRuleGroupServiceImpl implements IShortLinkTransfer
                 if (StringUtils.isBlank(command.getSourceUrl())) {
                     throw new BusinessException("Fixed long URL rule must have a source URL");
                 }
-            } else if (LongUrlTypeEnum.DYNAMICS_RL.getValue() == command.getLongUrlType()) {
-                if (StringUtils.isBlank(command.getParamRule())) {
+            } else if (LongUrlTypeEnum.DYNAMICS_RL.getValue() == command.getLongUrlType() &&
+                    StringUtils.isBlank(command.getParamRule())) {
                     throw new BusinessException("Dynamic long URL rule must have a parameter rule");
                 }
-            }
+
         }
         if (StringUtils.isBlank(command.getParamRule())) {
             command.setParamRule("{\"mapper\":[]}");
