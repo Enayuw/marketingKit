@@ -41,7 +41,9 @@ public class ShortLinkCreateDTO<T> {
 
         /**
          * 2025/10/23 19:47
-         * Using your own domain name to generate short links, you can customize the length of the random suffix, the minimum is 4, the maximum is 10, and the default is 6
+         * Using your own domain name to generate short links,
+         * you can customize the length of the random suffix,
+         * the minimum is 4, the maximum is 10, and the default is 6
          */
         private Integer keyLength;
 
@@ -95,7 +97,9 @@ public class ShortLinkCreateDTO<T> {
 
         /**
          * 2025/10/23 19:47
-         * Using your own domain name to generate short links, you can customize the length of the random suffix, the minimum is 4, the maximum is 10, and the default is 6
+         * Using your own domain name to generate short links,
+         * you can customize the length of the random suffix,
+         * the minimum is 4, the maximum is 10, and the default is 6
          */
         private Integer keyLength;
 
@@ -103,6 +107,6 @@ public class ShortLinkCreateDTO<T> {
          * 2025/10/23 19:47
          * List of link items
          */
-        private List<LinkInfo> linkItems;
+        private List<LinkInfo> linkItemList;
     }
 }

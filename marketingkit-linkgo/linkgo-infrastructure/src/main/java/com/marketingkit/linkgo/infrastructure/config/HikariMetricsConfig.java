@@ -122,7 +122,8 @@ public class HikariMetricsConfig extends Collector implements BeanPostProcessor,
                     return (HikariDataSource) value;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            log.warn("extractHikariDataSource failed: {}", e.getMessage());
         }
         return null;
     }

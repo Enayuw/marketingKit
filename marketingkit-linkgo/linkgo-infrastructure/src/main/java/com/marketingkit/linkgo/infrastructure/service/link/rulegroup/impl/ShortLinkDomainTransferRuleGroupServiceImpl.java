@@ -57,7 +57,7 @@ public class ShortLinkDomainTransferRuleGroupServiceImpl implements ShortLinkTra
         groupPO.setGroupName(group.getGroupName());
         groupPO.setGroupCode(groupCode);
         groupPO.setSourceUrl(group.getSourceUrl());
-        groupPO.setValidPeriodDay(group.getValidPeriodDay() == null ? 1000 * 365 : group.getValidPeriodDay());
+        groupPO.setValidPeriodDay(group.getValidPeriodDay() == null ? (1000 * 365) : group.getValidPeriodDay());
         groupPO.setValidStartDate(StringUtils.isBlank(group.getValidStartDate()) ? now.toString() : group.getValidStartDate());
         groupPO.setTargetKey(group.getTargetKey());
         groupPO.setLongUrlType(group.getLongUrlType());

@@ -11,7 +11,8 @@ public interface LinkGoDoMainService {
 
     String createShortLink(String apiCode, ShortLinkTransferRule rule, JSONObject jsonParams, String linkRuleCode,
                            String targetUrl);
-    PageResultReturnDTO selectRuleDetailByPage(String shortUrl, String linkRuleCode, String queryStartTime, String queryEndTime, int current, int size);
+    PageResultReturnDTO selectRuleDetailByPage(String shortUrl, String linkRuleCode,
+                                               String queryStartTime, String queryEndTime, int current, int size);
 
 
     BatchLinkResDTO createBatchShortLink(String apiCode, ShortLinkTransferRule rule, String linkRuleCode, String batchLinkParams);
@@ -21,5 +22,7 @@ public interface LinkGoDoMainService {
      * 2025/10/27 11:00
      * Create grouped short links
      */
-    String createGroupShortLink(ShortLinkTransferRule rule, String paramStr, String targetUrl, Integer keyLength, String webhookScene, Boolean webhook, String phoneNumber);
+    String createGroupShortLink(ShortLinkTransferRule rule, String paramStr,
+                                String targetUrl, Integer keyLength,
+                                String webhookScene, Boolean webhook, String phoneNumber);
 }
