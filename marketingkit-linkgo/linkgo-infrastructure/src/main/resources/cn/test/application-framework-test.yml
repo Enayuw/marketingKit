@@ -103,7 +103,7 @@ otherConfig:
     proxy_username: spmarketing
     proxy_password: ek1EIgo9
     proxy_host_zw: 10.100.123.221
-    isProxy: false
+    isProxy: true
   llm:
     user_name: hang.zhou@brgroup.com
   geoNames:
