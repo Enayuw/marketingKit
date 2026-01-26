@@ -207,7 +207,7 @@ public class GeoLocationDBServiceImpl implements GeoLocationDBService {
     }
 
     private static Long parseLong(String value) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return null;
         }
         try {
@@ -218,7 +218,7 @@ public class GeoLocationDBServiceImpl implements GeoLocationDBService {
     }
 
     private static Integer parseInt(String value) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return null;
         }
         try {
@@ -229,7 +229,7 @@ public class GeoLocationDBServiceImpl implements GeoLocationDBService {
     }
 
     private static Double parseDouble(String value) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return null;
         }
         try {
@@ -240,7 +240,7 @@ public class GeoLocationDBServiceImpl implements GeoLocationDBService {
     }
 
     private static Boolean parseBoolean(String value) {
-        if (value == null || value.trim().isEmpty()) {
+        if (value.isBlank()) {
             return null;
         }
         return "1".equals(value);
@@ -248,7 +248,7 @@ public class GeoLocationDBServiceImpl implements GeoLocationDBService {
 
     @Override
     public GeoLiteCityLocation getLocationByIp(String ipAddress) {
-        if (ipAddress == null || ipAddress.trim().isEmpty()) {
+        if (ipAddress.isBlank()) {
             return null;
         }
 

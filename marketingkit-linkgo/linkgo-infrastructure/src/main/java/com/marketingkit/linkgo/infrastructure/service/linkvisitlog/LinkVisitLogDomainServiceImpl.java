@@ -134,14 +134,13 @@ public class LinkVisitLogDomainServiceImpl implements LinkVisitLogDoMainService 
         accessLog.set("targetKey", shortLink.getTargetKey());
         accessLog.set("md5TargetKey", shortLink.getTargetKeyMd5());
         accessLog.set("sha256TargetKey", shortLink.getTargetKeySha256());
-        if (StringUtil.isNotBlank(shortLink.getLinkParams())) {
-            if (JSONUtil.isTypeJSONObject(shortLink.getLinkParams())) {
+        if (StringUtil.isNotBlank(shortLink.getLinkParams()) && JSONUtil.isTypeJSONObject(shortLink.getLinkParams())) {
                 String smsTemplate = JSONUtil.parseObj(shortLink.getLinkParams()).getStr("smsTemplate");
                 accessLog.set("smsTemplate", smsTemplate);
                 String linkLengthType = JSONUtil.parseObj(shortLink.getLinkParams()).getStr("linkLengthType");
                 accessLog.set("linkLengthType", linkLengthType);
             }
-        }
+
         accessLog.set("userIp", userIp);
         accessLog.set("userAgent", userAgent);
         accessLog.set("referer", referer);

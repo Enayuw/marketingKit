@@ -234,7 +234,8 @@ public class AccessLogServiceImpl implements AccessLogService {
             try {
                 // Direct insert, using unique index for idempotency
                 visitLogMapper.insert(visitLog);
-                log.info("Access log recorded successfully: groupCallbackFlag:{}--reqId={}--webhookEnabled:{}", groupCallbackFlag, reqId, webhookEnabled);
+                log.info("Access log recorded successfully: groupCallbackFlag:{}--reqId={}--webhookEnabled:{}"
+                        , groupCallbackFlag, reqId, webhookEnabled);
                 if (groupCallbackFlag) {
                     log.warn("sg&idn insertStepCallbackLog start--ruleGroupCode:{}--apiCode:{}", ruleGroupCode, apiCode);
                     ShortLinkDomainVO shortLinkDomainVO = linkRuleDomainService
@@ -512,7 +513,9 @@ public class AccessLogServiceImpl implements AccessLogService {
         } else {
             GeoApiCodeDTO geoApiCodeDTO = new GeoApiCodeDTO();
             geoApiCodeDTO.setApiCode(apiCode);
-            HashMap<String, String> map = httpProxyClient.sendByCode(geoApiCodeDTO, getAreaPhoneConfigByApiCodeUrl, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+            HashMap<String, String> map = httpProxyClient
+                    .sendByCode(geoApiCodeDTO, getAreaPhoneConfigByApiCodeUrl,
+                            false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
             if ("200".equals(map.get("httpcode"))) {
                 String content = map.get("content");
                 if (content == null) {

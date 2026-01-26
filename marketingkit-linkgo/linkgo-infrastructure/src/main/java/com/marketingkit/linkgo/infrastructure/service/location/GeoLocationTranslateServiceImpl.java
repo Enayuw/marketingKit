@@ -312,27 +312,33 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
     private double calculateFeatureScore(JSONObject result, LocationType locationType) {
         String featureCode = result.getString("fcode");
         String featureClass = result.getString("fcl");
+        double score = Double.NEGATIVE_INFINITY;
 
-        return switch (locationType) {
-            case COUNTRY -> {
+        switch (locationType) {
+            case COUNTRY:
                 if ("PCLI".equals(featureCode)) {
-                    yield FEATURE_EXACT_MATCH_SCORE;
+                    score += FEATURE_EXACT_MATCH_SCORE;
+                } else {
+                    score += "A".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
                 }
-                yield "A".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
-            }
-            case REGION -> {
+                break;
+            case REGION:
                 if ("ADM1".equals(featureCode) || "ADM2".equals(featureCode)) {
-                    yield FEATURE_EXACT_MATCH_SCORE;
+                    score += FEATURE_EXACT_MATCH_SCORE;
+                } else {
+                    score += "A".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
                 }
-                yield "A".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
-            }
-            case CITY -> {
+                break;
+            case CITY:
                 if ("PPLC".equals(featureCode) || "PPLA".equals(featureCode) || "PPL".equals(featureCode)) {
-                    yield FEATURE_EXACT_MATCH_SCORE;
+                    score += FEATURE_EXACT_MATCH_SCORE;
+                } else {
+                    score += "P".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
                 }
-                yield "P".equals(featureClass) ? FEATURE_CLASS_MATCH_SCORE : 0;
-            }
-        };
+                break;
+        }
+
+        return score;
     }
 
     /**
