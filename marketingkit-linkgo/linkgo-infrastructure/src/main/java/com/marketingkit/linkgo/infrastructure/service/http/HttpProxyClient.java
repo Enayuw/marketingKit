@@ -228,7 +228,10 @@ public class HttpProxyClient {
             // Set authentication
             CredentialsProvider provider = new BasicCredentialsProvider();
             provider.setCredentials(new AuthScope(proxy), new UsernamePasswordCredentials(userName, password));
-            CloseableHttpClient httpClient = HttpClients.custom().setConnectionManager(HTTP_CLIENT_POOL).setDefaultCredentialsProvider(provider).build();
+            CloseableHttpClient httpClient = HttpClients.custom()
+                    .setConnectionManager(HTTP_CLIENT_POOL)
+                    .setDefaultCredentialsProvider(provider)
+                    .build();
             return httpClient;
         } else {
             CloseableHttpClient httpClient = HttpClientBuilder.create().setConnectionManager(HTTP_CLIENT_POOL).build();

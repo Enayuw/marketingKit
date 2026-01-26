@@ -27,7 +27,7 @@ public class GeoLiteCityBlock {
      * Calculate start and end IP addresses based on CIDR network format
      */
     public void calculateIpRange() {
-        if (network == null || network.trim().isEmpty()) {
+        if (network.isBlank()) {
             return;
         }
 

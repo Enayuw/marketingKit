@@ -234,7 +234,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             } else {
                 GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
                 geoRequestDTO.setIp(ip);
-                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
+                        false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
                 logger.warn("open ipInfo result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
                     String content = map.get("content");
@@ -284,7 +285,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                         new BasicHeader("Content-Type", "application/json"),
                         new BasicHeader("cybertron-robot-key", agentKey)
                 };
-                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL, isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
+                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL,
+                        isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
                 logger.warn("inner LLM result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
                     JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
@@ -295,7 +297,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             } else {
                 GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
                 geoRequestDTO.setIp(ip);
-                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail,
+                        false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
                 logger.warn("open LLM result:{}", map.toString());
                 if ("200".equals(map.get("httpcode"))) {
                     String content = map.get("content");
@@ -399,21 +402,19 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 // Fill region field (requires country match)
-                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty()) {
-                    if (!locationData.getRegionName().isEmpty() &&
+                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty() && !locationData.getRegionName().isEmpty() &&
                             !locationData.getCountryName().isEmpty() &&
                             result.getCountryName().equals(locationData.getCountryName())) {
                         result.setRegionInfo(locationData.getRegionInfo());
                         result.setOriginalRegion(locationData.getOriginalRegion());
                         logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
                     }
-                }
+
 
                 // Fill city field (requires both country and region match)
                 if (result.getCityName().isEmpty() &&
                         !result.getCountryName().isEmpty() &&
-                        !result.getRegionName().isEmpty()) {
-                    if (!locationData.getCityName().isEmpty() &&
+                        !result.getRegionName().isEmpty() && !locationData.getCityName().isEmpty() &&
                             !locationData.getCountryName().isEmpty() &&
                             !locationData.getRegionName().isEmpty() &&
                             result.getCountryName().equals(locationData.getCountryName()) &&
@@ -422,7 +423,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                         result.setOriginalCity(locationData.getOriginalCity());
                         logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
                     }
-                }
+
 
                 // Early return if all fields are filled
                 if (isLocationComplete(result)) {
