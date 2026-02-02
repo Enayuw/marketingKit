@@ -53,6 +53,11 @@ public class BizTrackingLinkNode {
     private String nodeAlias;
     
     /**
+     * Edge type: SOLID/DASHED
+     */
+    private String edgeType;
+    
+    /**
      * Status (0-disabled, 1-enabled)
      */
     private Integer status;

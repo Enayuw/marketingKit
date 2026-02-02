@@ -66,4 +66,29 @@ public class BizTrackingLink {
      * Update time
      */
     private LocalDateTime updatedTime;
+    
+    /**
+     * Link graph structure (JSON format, including nodes, edges, positions, etc.)
+     */
+    private String graphJson;
+    
+    /**
+     * Customer code / API code
+     */
+    private String apiCode;
+    
+    /**
+     * Matched template ID
+     */
+    private Long templateId;
+    
+    /**
+     * Source type: MANUAL-manual creation, AUTO-auto discovery
+     */
+    private String sourceType;
+    
+    /**
+     * Auto match time
+     */
+    private LocalDateTime matchTime;
 }
