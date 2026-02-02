@@ -8,3 +8,7 @@ spring:
 
 switch:
   ruleGroupCodeCallback: true
+
+geo:
+  location:
+    enabled: true

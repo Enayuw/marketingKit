@@ -66,6 +66,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     @Value("${otherConfig.proxy.isProxy:false}")
     private Boolean isProxy;
 
+    @Value("${geo.location.enabled:false}")
+    private Boolean geoLocationEnabled;
+
     //ipInfo config
     private static final String TOKEN = "2e137ebab2c1c7";
     private static final String API_URL = "https://ipinfo.io/";
@@ -90,6 +93,10 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     @PostConstruct
     public void initIp2RegionSearcher() {
+        if (!Boolean.TRUE.equals(geoLocationEnabled)) {
+            logger.warn("GeoLocation service is disabled, skipping initialization");
+            return;
+        }
         logger.warn("Offline database file path: {}", locationDbPath);
         try (InputStream regionV4Stream = new FileInputStream(locationDbPath + File.separator + REGION_DB_FILE_IPV4);
              InputStream regionV6Stream = new FileInputStream(locationDbPath + File.separator + REGION_DB_FILE_IPV6);

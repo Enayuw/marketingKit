@@ -15,3 +15,7 @@ endpoints:
     enabled: true
     path: /prometheus
     sensitive: false
+
+geo:
+  location:
+    enabled: true
