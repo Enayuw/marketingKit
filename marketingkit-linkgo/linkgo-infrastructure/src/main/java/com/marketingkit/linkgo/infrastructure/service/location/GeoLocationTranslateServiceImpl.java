@@ -312,7 +312,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
     private double calculateFeatureScore(JSONObject result, LocationType locationType) {
         String featureCode = result.getString("fcode");
         String featureClass = result.getString("fcl");
-        double score = Double.NEGATIVE_INFINITY;
+        double score = 0;
 
         switch (locationType) {
             case COUNTRY:
