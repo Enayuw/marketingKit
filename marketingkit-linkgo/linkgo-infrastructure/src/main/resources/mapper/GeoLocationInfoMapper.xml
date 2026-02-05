@@ -15,6 +15,35 @@
           and location_type = #{locationType}
     </select>
 
+    <select id="listByTypeAndKeyName" resultType="com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo">
+        select location_type       as locationType,
+               key_name            as keyName,
+               location_name       as locationName,
+               location_ascii_name as locationAsciiName,
+               location_code       as locationCode
+        from geo_location_info
+        <where>
+            <if test="locationType != null">
+                and location_type = #{locationType}
+            </if>
+            <if test="keyName != null and keyName != ''">
+                and key_name = #{keyName}
+            </if>
+        </where>
+    </select>
+
+    <delete id="deleteByTypeAndKeyName">
+        delete from geo_location_info
+        <where>
+            <if test="locationType != null">
+                and location_type = #{locationType}
+            </if>
+            <if test="keyName != null and keyName != ''">
+                and key_name = #{keyName}
+            </if>
+        </where>
+    </delete>
+
     <insert id="insertGeoLocationInfo">
         insert into geo_location_info (location_type,
                                        key_name,

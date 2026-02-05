@@ -2,11 +2,20 @@ package com.marketingkit.linkgo.admin.controller;
 
 import com.marketingkit.common.exception.BusinessException;
 import com.marketingkit.common.model.result.Result;
+import com.marketingkit.linkgo.admin.util.CountryReferenceExcelParser;
+import com.marketingkit.linkgo.domain.location.dto.CountryCompareResultItem;
+import com.marketingkit.linkgo.domain.location.dto.CountryReferenceDTO;
+import com.marketingkit.linkgo.domain.location.dto.GeoLocationClearRequest;
+import com.marketingkit.linkgo.domain.location.enums.LocationType;
+import com.marketingkit.linkgo.domain.location.service.GeoLocationCompareService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
+import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 import tech.dyna.cloud.web.MethodType;
 import tech.dyna.cloud.web.PrometheusTimeMethod;
 
@@ -24,6 +33,12 @@ public class GeoLocationController {
     @Resource
     private GeoLocationService geoLocationService;
 
+    @Resource
+    private GeoLocationTranslateService geoLocationTranslateService;
+
+    @Resource
+    private GeoLocationCompareService geoLocationCompareService;
+
     @PostMapping("/geo_location")
     @Operation(summary = "Get GeoLocation By IPS", description = "Get GeoLocation By IPS")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
@@ -33,6 +48,61 @@ public class GeoLocationController {
             List<String> ipList = Arrays.asList(split);
             return new Result().setDate(geoLocationService.getLocationByIpsTest(ipList)).success();
         }catch (Exception e){
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @PostMapping("/geo_translate")
+    @Operation(summary = "Translate Method", description = "Translate Method")
+    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
+    public Result geoTranslate(@Parameter(name = "name", required = true) String name, @Parameter(name = "locationType") Integer locationType) {
+        try {
+            List<String> nameList = Arrays.asList(name.split(","));
+            for (String item : nameList) {
+                geoLocationTranslateService.translate(item, LocationType.fromCode(locationType), null, null);
+            }
+            return new Result().success();
+        } catch (Exception e) {
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @PostMapping("/geo_location/compare_country_reference")
+    @Operation(summary = "Compare country reference table with database", description = "Upload country reference Excel, extract englishName, countryCode, chineseName columns, compare with geo_location_info table, return inconsistent rows with matched key_name and inconsistent fields")
+    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
+    public Result compareCountryReference(@Parameter(description = "Country reference table Excel file") @RequestPart("file") MultipartFile file) {
+        try {
+            List<CountryReferenceDTO> rows = CountryReferenceExcelParser.parse(file);
+            List<CountryCompareResultItem> inconsistent = geoLocationCompareService.findInconsistentCountries(rows);
+            return new Result().setDate(inconsistent).success();
+        } catch (Exception e) {
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @PostMapping("/geo_location/clear_all")
+    @Operation(summary = "Clear geo_location cache and/or data",
+            description = "Clear geo_location cache and/or database data. " +
+                    "locationType: 0=COUNTRY, 1=REGION, 2=CITY, null=all types. " +
+                    "keyName: specific keyword, null/empty=all keywords. " +
+                    "deleteRedis: true/false, default true. " +
+                    "deleteDatabase: true/false, default true. " +
+                    "If all parameters are empty, delete all records.")
+    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
+    public Result clearAllGeoLocationCacheAndData(
+            @Parameter(description = "Location type: 0=COUNTRY, 1=REGION, 2=CITY, null=all") Integer locationType,
+            @Parameter(description = "Key name (keyword), null/empty=all") String keyName,
+            @Parameter(description = "Delete Redis cache, default true") Boolean deleteRedis,
+            @Parameter(description = "Delete database data, default true") Boolean deleteDatabase) {
+        try {
+            GeoLocationClearRequest request = new GeoLocationClearRequest();
+            request.setLocationType(locationType);
+            request.setKeyName(keyName);
+            request.setDeleteRedis(deleteRedis != null ? deleteRedis : true);
+            request.setDeleteDatabase(deleteDatabase != null ? deleteDatabase : true);
+            int count = geoLocationTranslateService.clearGeoLocationData(request);
+            return new Result().setDate(count).success();
+        } catch (Exception e) {
             throw new BusinessException(e.getMessage());
         }
     }

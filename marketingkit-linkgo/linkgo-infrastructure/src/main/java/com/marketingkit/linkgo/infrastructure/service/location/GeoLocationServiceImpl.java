@@ -54,7 +54,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     @Value("${api.marketingCheck.getIpInfoDetail:/ipInfo/getIpInfoDetail}")
     private String getIpInfoDetail;
 
-    @Value("${api.marketingCheck.getIpAgentDetail:/ipInfo/getIpAgentDetail}")
+    @Value("${api.marketingCheck.getIpAgentDetail:/ipInfo/getIpAgentDetailNew}")
     private String getIpAgentDetail;
 
     @Value("${otherConfig.llm.user_name:00}")
