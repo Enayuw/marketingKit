@@ -302,7 +302,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
         }
 
         JSONObject bestResult = null;
-        double bestScore = Double.NEGATIVE_INFINITY;
+        double bestScore = -1;
 
         for (int i = 0; i < geoNames.size(); i++) {
             JSONObject result = geoNames.getJSONObject(i);

@@ -91,6 +91,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String AGENT_TOKEN_INNER = "MTc2MTU2NjIyNzIzOQpXbHRLa3NLdk52TEpTNmU1VlpIUFZQR29DZms9";
     private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
 
+    private static final int MAX_RETRIES = 2;
+
     @PostConstruct
     public void initIp2RegionSearcher() {
         if (!Boolean.TRUE.equals(geoLocationEnabled)) {
@@ -229,46 +231,64 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     public GeoAttribution getAttributionFromIpByIpInfo(String ip) {
         GeoAttribution geoAttribution = new GeoAttribution();
         String url = API_URL + ip + "/json?token=" + TOKEN;
-        try {
-            JSONObject body = new JSONObject();
-            if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
-                logger.warn("inner ipInfo result:{}", map.toString());
-                if ("200".equals(map.get("httpcode"))) {
-                    String content = map.get("content");
-                    body = JSONObject.parseObject(content);
-                }
-            } else {
-                GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
-                geoRequestDTO.setIp(ip);
-                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
-                        false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                logger.warn("open ipInfo result:{}", map.toString());
-                if ("200".equals(map.get("httpcode"))) {
-                    String content = map.get("content");
-                    JSONObject jsonObject = JSONObject.parseObject(content);
-                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                        body = jsonObject.getJSONObject("data");
+
+        for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+            try {
+                JSONObject body = new JSONObject();
+                boolean success = false;
+
+                if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                    HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
+                    logger.warn("inner ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    if ("200".equals(map.get("httpcode"))) {
+                        String content = map.get("content");
+                        body = JSONObject.parseObject(content);
+                        success = true;
+                    }
+                } else {
+                    GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
+                    geoRequestDTO.setIp(ip);
+                    HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
+                            false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+                    logger.warn("open ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    if ("200".equals(map.get("httpcode"))) {
+                        String content = map.get("content");
+                        JSONObject jsonObject = JSONObject.parseObject(content);
+                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                            body = jsonObject.getJSONObject("data");
+                            success = true;
+                        }
                     }
                 }
-            }
 
-            if (!body.isEmpty()) {
-                String originalCountry = body.getString(LocationType.COUNTRY.getType());
-                String originalRegion = body.getString(LocationType.REGION.getType());
-                String originalCity = body.getString(LocationType.CITY.getType());
-                if (StringUtils.isBlank(originalCountry) && StringUtils.isBlank(originalRegion) && StringUtils.isBlank(originalCity)) {
-                    return new GeoAttribution();
+                if (!success && attempt < MAX_RETRIES) {
+                    logger.warn("ipInfo non-success response for IP: {}, retrying... attempt:{}", ip, attempt + 1);
+                    continue;
                 }
-                logger.warn("ipInfo: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
-                geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
-            }
 
-            return geoAttribution;
-        } catch (Exception e) {
-            logger.error("IpInfo query failed for IP: {}, error: {}", ip, e.getMessage());
-            return new GeoAttribution();
+                if (!body.isEmpty()) {
+                    String originalCountry = body.getString(LocationType.COUNTRY.getType());
+                    String originalRegion = body.getString(LocationType.REGION.getType());
+                    String originalCity = body.getString(LocationType.CITY.getType());
+                    if (StringUtils.isBlank(originalCountry) && StringUtils.isBlank(originalRegion) && StringUtils.isBlank(originalCity)) {
+                        return new GeoAttribution();
+                    }
+                    logger.warn("ipInfo: {},originalCountry: {},originalRegion: {},originalCity: {}",
+                            ip, originalCountry, originalRegion, originalCity);
+                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                }
+
+                return geoAttribution;
+            } catch (Exception e) {
+                if (attempt < MAX_RETRIES) {
+                    logger.warn("ipInfo query exception for IP: {}, retrying... attempt:{}, error:{}", ip, attempt + 1, e.getMessage());
+                } else {
+                    logger.error("IpInfo query failed after retries for IP: {}, error: {}", ip, e.getMessage());
+                }
+            }
         }
+
+        return new GeoAttribution();
     }
 
     /**
@@ -279,57 +299,74 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      */
     public GeoAttribution getAttributionFromIpByLLM(String ip, String agentToken, String agentKey) {
         GeoAttribution geoAttribution = new GeoAttribution();
-        try {
 
-            JSONObject body = new JSONObject();
-            if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                JSONObject json = new JSONObject();
-                json.put("cybertron-robot-token", agentToken);
-                json.put("username", llmUserName);
-                json.put("question", ip);
+        for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
+            try {
+                JSONObject body = new JSONObject();
+                boolean success = false;
 
-                Header[] headers = new Header[]{
-                        new BasicHeader("Content-Type", "application/json"),
-                        new BasicHeader("cybertron-robot-key", agentKey)
-                };
-                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL,
-                        isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
-                logger.warn("inner LLM result:{}", map.toString());
-                if ("200".equals(map.get("httpcode"))) {
-                    JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
-                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                        body = jsonObject.getJSONObject("data");
+                if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                    JSONObject json = new JSONObject();
+                    json.put("cybertron-robot-token", agentToken);
+                    json.put("username", llmUserName);
+                    json.put("question", ip);
+
+                    Header[] headers = new Header[]{
+                            new BasicHeader("Content-Type", "application/json"),
+                            new BasicHeader("cybertron-robot-key", agentKey)
+                    };
+                    HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL,
+                            isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
+                    logger.warn("inner LLM result:{}, attempt:{}", map.toString(), attempt);
+                    if ("200".equals(map.get("httpcode"))) {
+                        JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
+                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                            body = jsonObject.getJSONObject("data");
+                            success = true;
+                        }
+                    }
+                } else {
+                    GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
+                    geoRequestDTO.setIp(ip);
+                    HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail,
+                            false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+                    logger.warn("open LLM result:{}, attempt:{}", map.toString(), attempt);
+                    if ("200".equals(map.get("httpcode"))) {
+                        String content = map.get("content");
+                        JSONObject jsonObject = JSONObject.parseObject(content);
+                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                            body = jsonObject.getJSONObject("data");
+                            success = true;
+                        }
                     }
                 }
-            } else {
-                GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
-                geoRequestDTO.setIp(ip);
-                HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail,
-                        false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                logger.warn("open LLM result:{}", map.toString());
-                if ("200".equals(map.get("httpcode"))) {
-                    String content = map.get("content");
-                    JSONObject jsonObject = JSONObject.parseObject(content);
-                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                        body = jsonObject.getJSONObject("data");
-                    }
+
+                if (!success && attempt < MAX_RETRIES) {
+                    logger.warn("LLM non-success response for IP: {}, retrying... attempt:{}", ip, attempt + 1);
+                    continue;
+                }
+
+                if (!body.isEmpty()) {
+                    JSONObject answer = body.getJSONObject("answer");
+                    String originalCountry = answer.getString(LocationType.COUNTRY.getType());
+                    String originalRegion = answer.getString(LocationType.REGION.getType());
+                    String originalCity = answer.getString(LocationType.CITY.getType());
+                    logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
+                            ip, originalCountry, originalRegion, originalCity);
+                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                }
+
+                return geoAttribution;
+            } catch (Exception e) {
+                if (attempt < MAX_RETRIES) {
+                    logger.warn("LLM query exception for IP: {}, retrying... attempt:{}, error:{}", ip, attempt + 1, e.getMessage());
+                } else {
+                    logger.error("LLM query failed after retries for IP: {}, error: {}", ip, e.getMessage());
                 }
             }
-
-            if (!body.isEmpty()) {
-                JSONObject answer = body.getJSONObject("answer");
-                String originalCountry = answer.getString(LocationType.COUNTRY.getType());
-                String originalRegion = answer.getString(LocationType.REGION.getType());
-                String originalCity = answer.getString(LocationType.CITY.getType());
-                logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
-                geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
-            }
-
-            return geoAttribution;
-        } catch (Exception e) {
-            logger.error("LLM query failed for IP: {}, error: {}", ip, e.getMessage());
-            return new GeoAttribution();
         }
+
+        return new GeoAttribution();
     }
 
     @Override
@@ -358,6 +395,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             } else {
                 map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
             }
+            GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority(ip);
+            map.put("finalResult", locationByIpWithPriority);
             result.put(ip, map);
         }
 
