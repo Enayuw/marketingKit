@@ -327,6 +327,7 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
      * Case 1: existingEdgeSet == matchedEdgeSet → SKIP (exactly same)
      * Case 2: existingEdgeSet ⊇ matchedEdgeSet → SKIP (existing contains current)
      * Case 3: matchedEdgeSet ⊇ existingEdgeSet → UPDATE (current is more complete)
+     * Case 3b: existing contains ALL solid edges of template AND match adds dashed edges → UPDATE (extend with dashed)
      * Case 4: Partial overlap or completely different → CREATE (different branch)
      */
     private DuplicateCheckResult checkDuplicate(String apiCode, MatchResult matchResult) {
@@ -336,8 +337,10 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
             return DuplicateCheckResult.create();
         }
         
-        // Build edge set for current match (using nodeCode|nodeType -> nodeCode|nodeType format)
+        // Build edge set for current match (solid + dashed)
         Set<String> matchedEdgeSet = buildMatchedEdgeSet(matchResult);
+        // Build solid-only edge set for "existing contains template solid" check
+        Set<String> solidMatchedEdgeSet = buildSolidMatchedEdgeSet(matchResult);
         
         for (BizTrackingLink existingLink : existingLinks) {
             // Get nodes of existing link
@@ -361,6 +364,14 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
             if (matchedEdgeSet.containsAll(existingEdgeSet)) {
                 return DuplicateCheckResult.update(existingLink.getId());
             }
+            
+            // Case 3b: Existing link contains ALL solid edges of template, and real data added dashed nodes/edges
+            // → update existing link to add the new dashed part instead of creating a new link
+            if (!solidMatchedEdgeSet.isEmpty()
+                    && existingEdgeSet.containsAll(solidMatchedEdgeSet)
+                    && !existingEdgeSet.containsAll(matchedEdgeSet)) {
+                return DuplicateCheckResult.update(existingLink.getId());
+            }
         }
         
         // Case 4: No duplicate, can generate new link
@@ -368,7 +379,7 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
     }
     
     /**
-     * Build edge set for current match using template node keys
+     * Build edge set for current match using template node keys (solid + dashed)
      */
     private Set<String> buildMatchedEdgeSet(MatchResult matchResult) {
         Set<String> edgeSet = new HashSet<>();
@@ -393,6 +404,29 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
             String toKey = templateNodeIdToKey.get(edge.getToNodeId());
             if (fromKey != null && toKey != null) {
                 edgeSet.add(fromKey + "->" + toKey);
+            }
+        }
+        
+        return edgeSet;
+    }
+    
+    /**
+     * Build edge set for solid edges only (used to check "existing link contains all template solid edges")
+     */
+    private Set<String> buildSolidMatchedEdgeSet(MatchResult matchResult) {
+        Set<String> edgeSet = new HashSet<>();
+        TemplateDTO template = matchResult.getTemplate();
+        
+        Map<Long, String> templateNodeIdToKey = template.getNodes().stream()
+                .collect(Collectors.toMap(BizTrackingTemplateNode::getId, this::buildNodeKey));
+        
+        if (matchResult.getMatchedSolidEdges() != null) {
+            for (BizTrackingTemplateEdge edge : matchResult.getMatchedSolidEdges()) {
+                String fromKey = templateNodeIdToKey.get(edge.getFromNodeId());
+                String toKey = templateNodeIdToKey.get(edge.getToNodeId());
+                if (fromKey != null && toKey != null) {
+                    edgeSet.add(fromKey + "->" + toKey);
+                }
             }
         }
         
