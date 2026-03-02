@@ -12,6 +12,7 @@ import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -75,6 +76,29 @@ public class GeoLocationController {
             List<CountryReferenceDTO> rows = CountryReferenceExcelParser.parse(file);
             List<CountryCompareResultItem> inconsistent = geoLocationCompareService.findInconsistentCountries(rows);
             return new Result().setDate(inconsistent).success();
+        } catch (Exception e) {
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @GetMapping("/geo_location/ipinfo_query_status")
+    @Operation(summary = "Get IpInfo query status", description = "Get current ipInfoQueryEnabled flag and disabled YearMonth")
+    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
+    public Result getIpInfoQueryStatus() {
+        try {
+            return new Result().setDate(geoLocationService.getIpInfoQueryStatus()).success();
+        } catch (Exception e) {
+            throw new BusinessException(e.getMessage());
+        }
+    }
+
+    @PostMapping("/geo_location/ipinfo_query_enabled")
+    @Operation(summary = "Set IpInfo query enabled/disabled", description = "Manually enable or disable IpInfo API query. Set enabled=true to re-enable, enabled=false to disable.")
+    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
+    public Result setIpInfoQueryEnabled(@Parameter(name = "enabled", required = true, description = "true=enable, false=disable") Boolean enabled) {
+        try {
+            geoLocationService.setIpInfoQueryEnabled(enabled);
+            return new Result().setDate(geoLocationService.getIpInfoQueryStatus()).success();
         } catch (Exception e) {
             throw new BusinessException(e.getMessage());
         }

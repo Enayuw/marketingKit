@@ -425,6 +425,27 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     @Override
+    public Map<String, Object> getIpInfoQueryStatus() {
+        Map<String, Object> status = new HashMap<>();
+        status.put("ipInfoQueryEnabled", ipInfoQueryEnabled);
+        status.put("ipInfoDisabledYearMonth", ipInfoDisabledYearMonth != null ? ipInfoDisabledYearMonth.toString() : null);
+        status.put("currentYearMonth", YearMonth.now().toString());
+        return status;
+    }
+
+    @Override
+    public void setIpInfoQueryEnabled(boolean enabled) {
+        this.ipInfoQueryEnabled = enabled;
+        if (enabled) {
+            this.ipInfoDisabledYearMonth = null;
+            logger.warn("IpInfo query manually enabled");
+        } else {
+            this.ipInfoDisabledYearMonth = YearMonth.now();
+            logger.warn("IpInfo query manually disabled");
+        }
+    }
+
+    @Override
     public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips) {
 
         Map<String, Map<String, GeoAttribution>> result = new HashMap<>();

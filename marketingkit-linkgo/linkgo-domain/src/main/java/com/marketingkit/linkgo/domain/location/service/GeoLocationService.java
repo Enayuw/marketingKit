@@ -17,4 +17,8 @@ public interface GeoLocationService {
 
     Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips);
 
+    Map<String, Object> getIpInfoQueryStatus();
+
+    void setIpInfoQueryEnabled(boolean enabled);
+
 }
