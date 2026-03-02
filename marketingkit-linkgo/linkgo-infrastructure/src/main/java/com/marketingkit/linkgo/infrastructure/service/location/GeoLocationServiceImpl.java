@@ -269,15 +269,15 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @return location info
      */
     public GeoAttribution getAttributionFromIpByIpInfo(String ip) {
-        // TODO: remove after testing - use ip "0.0.0.0" to simulate rate limit
-        if ("0.0.0.0".equals(ip)) {
-            logger.warn("Mock mode: simulating Rate limit exceeded for IP: {}", ip);
-            checkAndHandleIpInfoRateLimit("Rate limit exceeded");
-            return new GeoAttribution();
-        }
 
         if (!isIpInfoQueryEnabled()) {
             logger.warn("IpInfo query is disabled due to rate limit, skipping for IP: {}", ip);
+            return new GeoAttribution();
+        }
+
+        if ("0.0.0.0".equals(ip)) {
+            logger.warn("Mock mode: simulating Rate limit exceeded for IP: {}", ip);
+            checkAndHandleIpInfoRateLimit("Rate limit exceeded");
             return new GeoAttribution();
         }
 
@@ -468,16 +468,20 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
         for (String ip : ips) {
             Map<String, GeoAttribution> map = new HashMap<>();
-            map.put("IP2Region", getAttributionFromIpByIp2Region(ip));
-            map.put("GeoIp", getAttributionFromIpByGeoIp(ip));
-            map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
-            if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                map.put("INNER LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
-            } else {
-                map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+            if ("0.0.0.0".equals(ip)){
+                map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
+            }else {
+                map.put("IP2Region", getAttributionFromIpByIp2Region(ip));
+                map.put("GeoIp", getAttributionFromIpByGeoIp(ip));
+                map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
+                if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                    map.put("INNER LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
+                } else {
+                    map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+                }
+                GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority(ip);
+                map.put("finalResult", locationByIpWithPriority);
             }
-            GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority(ip);
-            map.put("finalResult", locationByIpWithPriority);
             result.put(ip, map);
         }
 
