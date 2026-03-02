@@ -281,7 +281,7 @@ public class HttpProxyClient {
         }
         try {
             HttpGet httpGet = new HttpGet(uri);
-            RequestConfig requestConfig = getRequestConfig(isPorxy, 400, 3000,null);
+            RequestConfig requestConfig = getRequestConfig(isPorxy, 10000, 3000,null);
             httpGet.setConfig(requestConfig);
             log.warn("Request url={},proxy={}", httpGet.getURI().toString(),isPorxy);
             HttpResponse response = httpClient.execute(httpGet);
