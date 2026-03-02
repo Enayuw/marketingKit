@@ -1,6 +1,7 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
 import com.alibaba.fastjson2.JSONObject;
+import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
@@ -8,6 +9,7 @@ import com.marketingkit.linkgo.domain.location.dto.GeoRequestDTO;
 import com.marketingkit.linkgo.domain.location.enums.LocationType;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
+import com.marketingkit.linkgo.domain.service.redis.RedisClient;
 import com.marketingkit.linkgo.infrastructure.config.InternationalConfig;
 import com.marketingkit.linkgo.infrastructure.service.http.HttpProxyClient;
 import com.maxmind.geoip2.DatabaseReader;
@@ -28,7 +30,8 @@ import javax.annotation.Resource;
 import java.io.*;
 import java.net.Inet4Address;
 import java.net.InetAddress;
-import java.time.YearMonth;
+import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.Objects;
 
@@ -51,6 +54,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     @Resource
     private HttpProxyClient httpProxyClient;
+
+    @Resource
+    private RedisClient redisClient;
 
     @Value("${api.marketingCheck.getIpInfoDetail:/ipInfo/getIpInfoDetail}")
     private String getIpInfoDetail;
@@ -93,9 +99,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
 
     private static final int MAX_RETRIES = 2;
-
-    private volatile boolean ipInfoQueryEnabled = true;
-    private volatile YearMonth ipInfoDisabledYearMonth;
 
     @PostConstruct
     public void initIp2RegionSearcher() {
@@ -227,23 +230,28 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     private boolean isIpInfoQueryEnabled() {
-        if (ipInfoQueryEnabled) {
+        try {
+            return !redisClient.exists(RedisKeyConstant.IPINFO_RATE_LIMIT_DISABLED);
+        } catch (Exception e) {
+            logger.error("Failed to check ipInfo query status from Redis, defaulting to enabled", e);
             return true;
         }
-        YearMonth current = YearMonth.now();
-        if (ipInfoDisabledYearMonth != null && !current.equals(ipInfoDisabledYearMonth)) {
-            ipInfoQueryEnabled = true;
-            ipInfoDisabledYearMonth = null;
-            logger.warn("IpInfo query re-enabled at the start of new month: {}", current);
-            return true;
-        }
-        return false;
     }
 
     private void disableIpInfoQuery() {
-        ipInfoQueryEnabled = false;
-        ipInfoDisabledYearMonth = YearMonth.now();
-        logger.warn("IpInfo query disabled due to rate limit exceeded, will re-enable next month");
+        try {
+            int ttlSeconds = getSecondsUntilNextMonth();
+            redisClient.setex(RedisKeyConstant.IPINFO_RATE_LIMIT_DISABLED, "1", ttlSeconds);
+            logger.warn("IpInfo query disabled due to rate limit exceeded, TTL={}s, will auto re-enable next month", ttlSeconds);
+        } catch (Exception e) {
+            logger.error("Failed to set ipInfo rate limit flag in Redis", e);
+        }
+    }
+
+    private int getSecondsUntilNextMonth() {
+        LocalDate today = LocalDate.now();
+        LocalDate firstDayOfNextMonth = today.withDayOfMonth(1).plusMonths(1);
+        return (int) ChronoUnit.SECONDS.between(today.atStartOfDay(), firstDayOfNextMonth.atStartOfDay());
     }
 
     private boolean checkAndHandleIpInfoRateLimit(String content) {
@@ -261,6 +269,13 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @return location info
      */
     public GeoAttribution getAttributionFromIpByIpInfo(String ip) {
+        // TODO: remove after testing - use ip "0.0.0.0" to simulate rate limit
+        if ("0.0.0.0".equals(ip)) {
+            logger.warn("Mock mode: simulating Rate limit exceeded for IP: {}", ip);
+            checkAndHandleIpInfoRateLimit("Rate limit exceeded");
+            return new GeoAttribution();
+        }
+
         if (!isIpInfoQueryEnabled()) {
             logger.warn("IpInfo query is disabled due to rate limit, skipping for IP: {}", ip);
             return new GeoAttribution();
@@ -427,20 +442,22 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     @Override
     public Map<String, Object> getIpInfoQueryStatus() {
         Map<String, Object> status = new HashMap<>();
-        status.put("ipInfoQueryEnabled", ipInfoQueryEnabled);
-        status.put("ipInfoDisabledYearMonth", ipInfoDisabledYearMonth != null ? ipInfoDisabledYearMonth.toString() : null);
-        status.put("currentYearMonth", YearMonth.now().toString());
+        boolean enabled = isIpInfoQueryEnabled();
+        status.put("ipInfoQueryEnabled", enabled);
+        status.put("redisKey", RedisKeyConstant.IPINFO_RATE_LIMIT_DISABLED);
+        if (!enabled) {
+            status.put("disabledValue", redisClient.get(RedisKeyConstant.IPINFO_RATE_LIMIT_DISABLED));
+        }
         return status;
     }
 
     @Override
     public void setIpInfoQueryEnabled(boolean enabled) {
-        this.ipInfoQueryEnabled = enabled;
         if (enabled) {
-            this.ipInfoDisabledYearMonth = null;
-            logger.warn("IpInfo query manually enabled");
+            redisClient.del(RedisKeyConstant.IPINFO_RATE_LIMIT_DISABLED);
+            logger.warn("IpInfo query manually enabled, Redis key deleted");
         } else {
-            this.ipInfoDisabledYearMonth = YearMonth.now();
+            disableIpInfoQuery();
             logger.warn("IpInfo query manually disabled");
         }
     }
