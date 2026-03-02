@@ -28,6 +28,7 @@ import javax.annotation.Resource;
 import java.io.*;
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.Objects;
 
@@ -92,6 +93,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
 
     private static final int MAX_RETRIES = 2;
+
+    private volatile boolean ipInfoQueryEnabled = true;
+    private volatile YearMonth ipInfoDisabledYearMonth;
 
     @PostConstruct
     public void initIp2RegionSearcher() {
@@ -222,6 +226,34 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         }
     }
 
+    private boolean isIpInfoQueryEnabled() {
+        if (ipInfoQueryEnabled) {
+            return true;
+        }
+        YearMonth current = YearMonth.now();
+        if (ipInfoDisabledYearMonth != null && !current.equals(ipInfoDisabledYearMonth)) {
+            ipInfoQueryEnabled = true;
+            ipInfoDisabledYearMonth = null;
+            logger.warn("IpInfo query re-enabled at the start of new month: {}", current);
+            return true;
+        }
+        return false;
+    }
+
+    private void disableIpInfoQuery() {
+        ipInfoQueryEnabled = false;
+        ipInfoDisabledYearMonth = YearMonth.now();
+        logger.warn("IpInfo query disabled due to rate limit exceeded, will re-enable next month");
+    }
+
+    private boolean checkAndHandleIpInfoRateLimit(String content) {
+        if (content != null && content.contains("Rate limit exceeded")) {
+            disableIpInfoQuery();
+            return true;
+        }
+        return false;
+    }
+
     /**
      * implement by ipInfo
      *
@@ -229,6 +261,11 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @return location info
      */
     public GeoAttribution getAttributionFromIpByIpInfo(String ip) {
+        if (!isIpInfoQueryEnabled()) {
+            logger.warn("IpInfo query is disabled due to rate limit, skipping for IP: {}", ip);
+            return new GeoAttribution();
+        }
+
         GeoAttribution geoAttribution = new GeoAttribution();
         String url = API_URL + ip + "/json?token=" + TOKEN;
 
@@ -240,6 +277,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 if (internationalConfig != null && !internationalConfig.isOpenType()) {
                     HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
                     logger.warn("inner ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
+                        return new GeoAttribution();
+                    }
                     if ("200".equals(map.get("httpcode"))) {
                         String content = map.get("content");
                         body = JSONObject.parseObject(content);
@@ -251,6 +291,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
                             false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
                     logger.warn("open ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
+                        return new GeoAttribution();
+                    }
                     if ("200".equals(map.get("httpcode"))) {
                         String content = map.get("content");
                         JSONObject jsonObject = JSONObject.parseObject(content);
