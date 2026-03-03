@@ -23,6 +23,7 @@ import java.util.List;
  * @ClassName GeoLocationDBServiceImpl
  * @Date 2025/10/28
  */
+@Deprecated(forRemoval = true)
 @Slf4j
 @Service
 public class GeoLocationDBServiceImpl implements GeoLocationDBService {

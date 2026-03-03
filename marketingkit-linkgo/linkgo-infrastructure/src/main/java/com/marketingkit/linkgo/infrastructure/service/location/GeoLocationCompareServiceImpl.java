@@ -1,5 +1,6 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.marketingkit.linkgo.domain.location.dto.CountryCompareResultItem;
 import com.marketingkit.linkgo.domain.location.dto.CountryInconsistencyDetail;
 import com.marketingkit.linkgo.domain.location.dto.CountryReferenceDTO;
@@ -18,6 +19,7 @@ import java.util.Objects;
 /**
  * Country reference table comparison service implementation with geo_location_info
  */
+@VisibleForTesting
 @Service
 public class GeoLocationCompareServiceImpl implements GeoLocationCompareService {
 

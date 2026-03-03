@@ -1,5 +1,6 @@
 package com.marketingkit.linkgo.admin.controller;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.marketingkit.common.exception.BusinessException;
 import com.marketingkit.common.model.result.Result;
 import com.marketingkit.linkgo.admin.util.CountryReferenceExcelParser;
@@ -40,19 +41,19 @@ public class GeoLocationController {
     @Resource
     private GeoLocationCompareService geoLocationCompareService;
 
+    @VisibleForTesting
     @PostMapping("/geo_location")
     @Operation(summary = "Get GeoLocation By IPS", description = "Get GeoLocation By IPS")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
-    public Result getGeoLocationByIps(@Parameter(name = "ips", required = true) String ips) {
+    public Result getGeoLocationByIps(@Parameter(name = "ip", required = true) String ip) {
         try {
-            String[] split = ips.split(",");
-            List<String> ipList = Arrays.asList(split);
-            return new Result().setDate(geoLocationService.getLocationByIpsTest(ipList)).success();
+            return new Result().setDate(geoLocationService.getLocationByIpsTest(ip)).success();
         }catch (Exception e){
             throw new BusinessException(e.getMessage());
         }
     }
 
+    @VisibleForTesting
     @PostMapping("/geo_translate")
     @Operation(summary = "Translate Method", description = "Translate Method")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
@@ -68,6 +69,7 @@ public class GeoLocationController {
         }
     }
 
+    @VisibleForTesting
     @PostMapping("/geo_location/compare_country_reference")
     @Operation(summary = "Compare country reference table with database", description = "Upload country reference Excel, extract englishName, countryCode, chineseName columns, compare with geo_location_info table, return inconsistent rows with matched key_name and inconsistent fields")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)

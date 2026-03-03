@@ -13,9 +13,9 @@ import java.util.Map;
 @Service
 public interface GeoLocationService {
 
-    Map<String, GeoAttribution> getLocationByIps(List<String> ips);
+    Map<String, GeoAttribution> getLocationByIps(String apiCode, String shortCode, String ip);
 
-    Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips);
+    Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip);
 
     Map<String, Object> getIpInfoQueryStatus();
 

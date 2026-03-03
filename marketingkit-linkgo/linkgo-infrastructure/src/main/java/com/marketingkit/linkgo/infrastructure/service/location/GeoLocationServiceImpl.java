@@ -2,6 +2,7 @@ package com.marketingkit.linkgo.infrastructure.service.location;
 
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
+import com.google.common.annotations.VisibleForTesting;
 import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
@@ -100,6 +101,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
 
     private static final int MAX_RETRIES = 2;
+    private static final int RETRY_MIN_DELAY_MS = 1000;
+    private static final int RETRY_MAX_DELAY_MS = 3000;
+    private static final Random random = new Random();
 
     @PostConstruct
     public void initIp2RegionSearcher() {
@@ -177,7 +181,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param ip single ip address
      * @return location info
      */
-    public GeoAttribution getAttributionFromIpByIp2Region(String ip) {
+    public GeoAttribution getAttributionFromIpByIp2Region(String apiCode, String shortCode, String ip) {
         try {
             InetAddress inetAddress = InetAddress.getByName(ip);
             Searcher searcher = inetAddress instanceof Inet4Address ? searcherIpv4 : searcherIpv6;
@@ -185,15 +189,16 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 throw new IllegalStateException("ip2region searcher not initialized");
             }
             String result = searcher.search(ip);
-            logger.warn("Ip2Region result:{}", result);
+            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, result:{}", apiCode, shortCode, ip, result);
             String[] parts = result.split("\\|");
             String originalCountry = (parts.length > 0 && !Objects.equals(parts[0], "0")) ? parts[0] : "";
             String originalRegion = (parts.length > 1 && !Objects.equals(parts[1], "0")) ? parts[1] : "";
             String originalCity = (parts.length > 2 && !Objects.equals(parts[2], "0")) ? parts[2] : "";
-            logger.warn("Ip2Region: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
+            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{},originalCity:{}",
+                    apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
             return buildGeoAttribution(originalCountry, originalRegion, originalCity);
         } catch (Exception e) {
-            logger.error("Ip2Region query failed for IP: {}, error: {}", ip, e.getMessage());
+            logger.error("Ip2Region query failed for apiCode:{}, shortCode:{}, ip:{}, error: {}", apiCode, shortCode, ip, e.getMessage());
             return new GeoAttribution();
         }
     }
@@ -204,12 +209,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param ip single ip address
      * @return location info
      */
-    public GeoAttribution getAttributionFromIpByGeoIp(String ip) {
+    public GeoAttribution getAttributionFromIpByGeoIp(String apiCode, String shortCode, String ip) {
         try {
 
             InetAddress ipAddress = InetAddress.getByName(ip);
             CityResponse response = reader.city(ipAddress);
-            logger.warn("GeoIp result:{}", response);
+            logger.warn("GeoIp: apiCode:{}, shortCode:{}, ip:{}, result:{}", apiCode, shortCode, ip, response);
             if (response != null) {
                 String originalCountry = response.getCountry().getName();
                 String originalRegion = "";
@@ -217,15 +222,15 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     originalRegion = response.getSubdivisions().get(0).getName();
                 }
                 String originalCity = response.getCity().getName();
-                logger.warn("GeoIp: {},originalCountry: {},originalRegion: {},originalCity: {}", ip, originalCountry, originalRegion, originalCity);
+                logger.warn("GeoIp: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
+                        apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
                 return buildGeoAttribution(originalCountry, originalRegion, originalCity);
             } else {
-                // If file query returns no results, set default values
                 return new GeoAttribution();
             }
 
         } catch (Exception e) {
-            logger.error("GeoIp query failed for IP: {}, error: {}", ip, e.getMessage());
+            logger.error("GeoIp query failed for apiCode:{}, shortCode:{}, ip:{}, error: {}", apiCode, shortCode, ip, e.getMessage());
             return new GeoAttribution();
         }
     }
@@ -269,15 +274,15 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param ip single ip address
      * @return location info
      */
-    public GeoAttribution getAttributionFromIpByIpInfo(String ip) {
+    public GeoAttribution getAttributionFromIpByIpInfo(String apiCode, String shortCode, String ip) {
 
         if (!isIpInfoQueryEnabled()) {
-            logger.warn("IpInfo query is disabled due to rate limit, skipping for IP: {}", ip);
+            logger.warn("IpInfo query is disabled due to rate limit, skipping for apiCode:{}, shortCode:{}, ip: {}", apiCode, shortCode, ip);
             return new GeoAttribution();
         }
 
         if ("0.0.0.0".equals(ip)) {
-            logger.warn("Mock mode: simulating Rate limit exceeded for IP: {}", ip);
+            logger.warn("Mock mode: simulating Rate limit exceeded for apiCode:{}, shortCode:{}, ip: {}", apiCode, shortCode, ip);
             checkAndHandleIpInfoRateLimit("Rate limit exceeded");
             return new GeoAttribution();
         }
@@ -292,7 +297,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
                 if (internationalConfig != null && !internationalConfig.isOpenType()) {
                     HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
-                    logger.warn("inner ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    logger.warn("inner ipInfo: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
                     if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
                         return new GeoAttribution();
                     }
@@ -306,7 +311,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     geoRequestDTO.setIp(ip);
                     HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
                             false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                    logger.warn("open ipInfo result:{}, attempt:{}", map.toString(), attempt);
+                    logger.warn("open ipInfo: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
                     if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
                         return new GeoAttribution();
                     }
@@ -321,7 +326,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 if (!success && attempt < MAX_RETRIES) {
-                    logger.warn("ipInfo non-success response for IP: {}, retrying... attempt:{}", ip, attempt + 1);
+                    long delay = RETRY_MIN_DELAY_MS + random.nextInt(RETRY_MAX_DELAY_MS - RETRY_MIN_DELAY_MS);
+                    logger.warn("ipInfo non-success response for apiCode:{}, shortCode:{}, ip: {}, retrying after {}ms... attempt:{}", apiCode, shortCode, ip, delay, attempt + 1);
+                    Thread.sleep(delay);
                     continue;
                 }
 
@@ -332,17 +339,21 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     if (StringUtils.isBlank(originalCountry) && StringUtils.isBlank(originalRegion) && StringUtils.isBlank(originalCity)) {
                         return new GeoAttribution();
                     }
-                    logger.warn("ipInfo: {},originalCountry: {},originalRegion: {},originalCity: {}",
-                            ip, originalCountry, originalRegion, originalCity);
+                    logger.warn("ipInfo: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
+                            apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
                     geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
                 }
 
                 return geoAttribution;
             } catch (Exception e) {
                 if (attempt < MAX_RETRIES) {
-                    logger.warn("ipInfo query exception for IP: {}, retrying... attempt:{}, error:{}", ip, attempt + 1, e.getMessage());
+                    long delay = RETRY_MIN_DELAY_MS + random.nextInt(RETRY_MAX_DELAY_MS - RETRY_MIN_DELAY_MS);
+                    logger.warn("ipInfo query exception for apiCode:{}, shortCode:{}, ip: {}, retrying after {}ms... attempt:{}, error:{}",
+                            apiCode, shortCode, ip, delay, attempt + 1, e.getMessage());
+                    try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                 } else {
-                    logger.error("IpInfo query failed after retries for IP: {}, error: {}", ip, e.getMessage());
+                    logger.error("IpInfo query failed after retries for apiCode:{}, shortCode:{}, ip: {}, error: {}",
+                            apiCode, shortCode, ip, e.getMessage());
                 }
             }
         }
@@ -392,7 +403,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param ip single ip address
      * @return location info
      */
-    public GeoAttribution getAttributionFromIpByLLM(String ip, String agentToken, String agentKey) {
+    public GeoAttribution getAttributionFromIpByLLM(String apiCode, String shortCode, String ip, String agentToken, String agentKey) {
         GeoAttribution geoAttribution = new GeoAttribution();
 
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -412,7 +423,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     };
                     HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL,
                             isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
-                    logger.warn("inner LLM result:{}, attempt:{}", map.toString(), attempt);
+                    logger.warn("inner LLM: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
                     if ("200".equals(map.get("httpcode"))) {
                         JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
                         if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
@@ -425,7 +436,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     geoRequestDTO.setIp(ip);
                     HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail,
                             false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                    logger.warn("open LLM result:{}, attempt:{}", map.toString(), attempt);
+                    logger.warn("open LLM: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
                     if ("200".equals(map.get("httpcode"))) {
                         String content = map.get("content");
                         JSONObject jsonObject = JSONObject.parseObject(content);
@@ -437,7 +448,9 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 if (!success && attempt < MAX_RETRIES) {
-                    logger.warn("LLM non-success response for IP: {}, retrying... attempt:{}", ip, attempt + 1);
+                    long delay = RETRY_MIN_DELAY_MS + random.nextInt(RETRY_MAX_DELAY_MS - RETRY_MIN_DELAY_MS);
+                    logger.warn("LLM non-success response for apiCode:{}, shortCode:{}, ip: {}, retrying after {}ms... attempt:{}", apiCode, shortCode, ip, delay, attempt + 1);
+                    Thread.sleep(delay);
                     continue;
                 }
 
@@ -449,17 +462,19 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     String originalCountry = answer.getString(LocationType.COUNTRY.getType());
                     String originalRegion = answer.getString(LocationType.REGION.getType());
                     String originalCity = answer.getString(LocationType.CITY.getType());
-                    logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
-                            ip, originalCountry, originalRegion, originalCity);
+                    logger.warn("LLM: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
+                            apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
                     geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
                 }
 
                 return geoAttribution;
             } catch (Exception e) {
                 if (attempt < MAX_RETRIES) {
-                    logger.warn("LLM query exception for IP: {}, retrying... attempt:{}, error:{}", ip, attempt + 1, e.getMessage());
+                    long delay = RETRY_MIN_DELAY_MS + random.nextInt(RETRY_MAX_DELAY_MS - RETRY_MIN_DELAY_MS);
+                    logger.warn("LLM query exception for apiCode:{}, shortCode:{}, ip: {}, retrying after {}ms... attempt:{}, error:{}", apiCode, shortCode, ip, delay, attempt + 1, e.getMessage());
+                    try { Thread.sleep(delay); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
                 } else {
-                    logger.error("LLM query failed after retries for IP: {}, error: {}", ip, e.getMessage());
+                    logger.error("LLM query failed after retries for apiCode:{}, shortCode:{}, ip: {}, error: {}", apiCode, shortCode, ip, e.getMessage());
                 }
             }
         }
@@ -468,13 +483,11 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     @Override
-    public Map<String, GeoAttribution> getLocationByIps(List<String> ips) {
+    public Map<String, GeoAttribution> getLocationByIps(String apiCode, String shortCode, String ip) {
 
         Map<String, GeoAttribution> result = new HashMap<>();
-        for (String ip : ips) {
-            GeoAttribution locationResult = getLocationByIpWithPriority(ip);
-            result.put(ip, locationResult);
-        }
+        GeoAttribution locationResult = getLocationByIpWithPriority(apiCode, shortCode, ip);
+        result.put(ip, locationResult);
 
         return result;
     }
@@ -502,28 +515,28 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         }
     }
 
+    @VisibleForTesting
     @Override
-    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(List<String> ips) {
+    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip) {
 
         Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
-        for (String ip : ips) {
             Map<String, GeoAttribution> map = new HashMap<>();
-            if ("0.0.0.0".equals(ip)){
-                map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
-            }else {
-                map.put("IP2Region", getAttributionFromIpByIp2Region(ip));
-                map.put("GeoIp", getAttributionFromIpByGeoIp(ip));
-                map.put("IpInfo", getAttributionFromIpByIpInfo(ip));
+            if ("0.0.0.0".equals(ip)) {
+                map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
+            } else {
+                map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
+                map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
+                map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
                 if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                    map.put("INNER LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
+                    map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
                 } else {
-                    map.put("OPEN LLM", getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+                    map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
                 }
-                GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority(ip);
+                GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority("test", "test", ip);
                 map.put("finalResult", locationByIpWithPriority);
             }
             result.put(ip, map);
-        }
+
 
         return result;
     }
@@ -541,7 +554,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * - If the previous field matches, use the current priority value to fill the empty field
      * 5. Repeat until all fields are filled or all data sources have been queried
      */
-    private GeoAttribution getLocationByIpWithPriority(String ip) {
+    private GeoAttribution getLocationByIpWithPriority(String apiCode, String shortCode, String ip) {
         // Define priority order
         List<Integer> priorities;
         if (internationalConfig != null && !internationalConfig.isOpenType()) {
@@ -559,7 +572,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         for (Integer priority : priorities) {
             try {
                 // Execute query method based on priority
-                GeoAttribution locationData = executeQueryByPriority(ip, priority);
+                GeoAttribution locationData = executeQueryByPriority(apiCode, shortCode, ip, priority);
 
                 if (locationData == null) {
                     continue;
@@ -574,12 +587,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
                 // Fill region field (requires country match)
                 if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty() && !locationData.getRegionName().isEmpty() &&
-                            !locationData.getCountryName().isEmpty() &&
-                            result.getCountryName().equals(locationData.getCountryName())) {
-                        result.setRegionInfo(locationData.getRegionInfo());
-                        result.setOriginalRegion(locationData.getOriginalRegion());
-                        logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
-                    }
+                        !locationData.getCountryName().isEmpty() &&
+                        result.getCountryName().equals(locationData.getCountryName())) {
+                    result.setRegionInfo(locationData.getRegionInfo());
+                    result.setOriginalRegion(locationData.getOriginalRegion());
+                    logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
+                }
 
 
                 // Fill city field (requires both country and region match)
@@ -614,22 +627,22 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     /**
      * Execute the corresponding query method based on priority
      */
-    private GeoAttribution executeQueryByPriority(String ip, Integer priority) {
+    private GeoAttribution executeQueryByPriority(String apiCode, String shortCode, String ip, Integer priority) {
         if (internationalConfig != null && !internationalConfig.isOpenType()) {
             // Internal configuration
             return switch (priority) {
-                case 1 -> getAttributionFromIpByIp2Region(ip);
-                case 2 -> getAttributionFromIpByGeoIp(ip);
-                case 3 -> getAttributionFromIpByIpInfo(ip);
-                case 4 -> getAttributionFromIpByLLM(ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER);
+                case 1 -> getAttributionFromIpByIp2Region(apiCode, shortCode, ip);
+                case 2 -> getAttributionFromIpByGeoIp(apiCode, shortCode, ip);
+                case 3 -> getAttributionFromIpByIpInfo(apiCode, shortCode, ip);
+                case 4 -> getAttributionFromIpByLLM(apiCode, shortCode, ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER);
                 default -> null;
             };
         } else {
             // External configuration
             return switch (priority) {
-                case 1 -> getAttributionFromIpByGeoIp(ip);
-                case 2 -> getAttributionFromIpByIpInfo(ip);
-                case 3 -> getAttributionFromIpByLLM(ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE);
+                case 1 -> getAttributionFromIpByGeoIp(apiCode, shortCode, ip);
+                case 2 -> getAttributionFromIpByIpInfo(apiCode, shortCode, ip);
+                case 3 -> getAttributionFromIpByLLM(apiCode, shortCode, ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE);
                 default -> null;
             };
         }
