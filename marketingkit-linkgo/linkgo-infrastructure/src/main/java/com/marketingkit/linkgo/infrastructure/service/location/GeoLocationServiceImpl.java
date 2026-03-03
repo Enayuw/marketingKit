@@ -1,5 +1,6 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
+import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.common.enums.ServiceResultEnum;
@@ -405,13 +406,25 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 }
 
                 if (!body.isEmpty()) {
-                    JSONObject answer = body.getJSONObject("answer");
-                    String originalCountry = answer.getString(LocationType.COUNTRY.getType());
-                    String originalRegion = answer.getString(LocationType.REGION.getType());
-                    String originalCity = answer.getString(LocationType.CITY.getType());
-                    logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
-                            ip, originalCountry, originalRegion, originalCity);
-                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+
+                    Object answerObj = body.get("answer");
+                    JSONObject answer = null;
+                    if (answerObj instanceof JSONArray answerArray) {
+                        if (!answerArray.isEmpty()) {
+                            answer = answerArray.getJSONObject(0);
+                        }
+                    } else if (answerObj instanceof JSONObject) {
+                        answer = (JSONObject) answerObj;
+                    }
+
+                    if (answer != null) {
+                        String originalCountry = answer.getString(LocationType.COUNTRY.getType());
+                        String originalRegion = answer.getString(LocationType.REGION.getType());
+                        String originalCity = answer.getString(LocationType.CITY.getType());
+                        logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
+                                ip, originalCountry, originalRegion, originalCity);
+                        geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                    }
                 }
 
                 return geoAttribution;
