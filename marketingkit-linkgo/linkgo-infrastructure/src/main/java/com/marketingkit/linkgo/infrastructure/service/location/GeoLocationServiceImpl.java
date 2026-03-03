@@ -351,6 +351,42 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     /**
+     * Parse the "data" field from LLM response, handling both JSONObject and String types.
+     */
+    private JSONObject parseLlmDataField(JSONObject jsonObject) {
+        Object data = jsonObject.get("data");
+        if (data instanceof JSONObject) {
+            return (JSONObject) data;
+        }
+        if (data instanceof String) {
+            return JSONObject.parseObject((String) data);
+        }
+        return null;
+    }
+
+    /**
+     * Parse the "answer" field from LLM data, handling JSONObject, JSONArray, and String types.
+     */
+    private JSONObject parseLlmAnswerField(JSONObject body) {
+        Object answer = body.get("answer");
+        if (answer instanceof JSONObject) {
+            return (JSONObject) answer;
+        }
+        if (answer instanceof JSONArray jsonArray) {
+            return jsonArray.isEmpty() ? null : jsonArray.getJSONObject(0);
+        }
+        if (answer instanceof String answerStr) {
+            String trimmed = answerStr.trim();
+            if (trimmed.startsWith("[")) {
+                JSONArray jsonArray = JSONArray.parseArray(trimmed);
+                return jsonArray.isEmpty() ? null : jsonArray.getJSONObject(0);
+            }
+            return JSONObject.parseObject(trimmed);
+        }
+        return null;
+    }
+
+    /**
      * implement by LLM
      *
      * @param ip single ip address
@@ -380,7 +416,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     if ("200".equals(map.get("httpcode"))) {
                         JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
                         if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                            body = jsonObject.getJSONObject("data");
+                            body = parseLlmDataField(jsonObject);
                             success = true;
                         }
                     }
@@ -394,7 +430,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                         String content = map.get("content");
                         JSONObject jsonObject = JSONObject.parseObject(content);
                         if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                            body = jsonObject.getJSONObject("data");
+                            body = parseLlmDataField(jsonObject);
                             success = true;
                         }
                     }
@@ -405,26 +441,17 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     continue;
                 }
 
-                if (!body.isEmpty()) {
-
-                    Object answerObj = body.get("answer");
-                    JSONObject answer = null;
-                    if (answerObj instanceof JSONArray answerArray) {
-                        if (!answerArray.isEmpty()) {
-                            answer = answerArray.getJSONObject(0);
-                        }
-                    } else if (answerObj instanceof JSONObject) {
-                        answer = (JSONObject) answerObj;
+                if (body != null && !body.isEmpty()) {
+                    JSONObject answer = parseLlmAnswerField(body);
+                    if (answer == null) {
+                        return new GeoAttribution();
                     }
-
-                    if (answer != null) {
-                        String originalCountry = answer.getString(LocationType.COUNTRY.getType());
-                        String originalRegion = answer.getString(LocationType.REGION.getType());
-                        String originalCity = answer.getString(LocationType.CITY.getType());
-                        logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
-                                ip, originalCountry, originalRegion, originalCity);
-                        geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
-                    }
+                    String originalCountry = answer.getString(LocationType.COUNTRY.getType());
+                    String originalRegion = answer.getString(LocationType.REGION.getType());
+                    String originalCity = answer.getString(LocationType.CITY.getType());
+                    logger.warn("LLM: {},originalCountry: {},originalRegion: {},originalCity: {}",
+                            ip, originalCountry, originalRegion, originalCity);
+                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
                 }
 
                 return geoAttribution;
