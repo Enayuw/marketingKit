@@ -21,4 +21,9 @@ public class RedisKeyConstant {
      */
     public static final String LOCATION_TRANSFER_RULE = PREFIX.concat("location:transfer:rule");
 
+    /**
+     * IpInfo rate limit disabled flag. Key exists = disabled, key expired = enabled.
+     */
+    public static final String IPINFO_RATE_LIMIT_DISABLED = PREFIX.concat("location:ipInfo:rate:limit:disabled");
+
 }

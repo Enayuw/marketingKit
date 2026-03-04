@@ -31,4 +31,16 @@ public enum LocationType {
         this.type = type;
     }
 
+    public static LocationType fromCode(Integer code) {
+        if (code == null) {
+            return null;
+        }
+        for (LocationType t : values()) {
+            if (t.getCode().equals(code)) {
+                return t;
+            }
+        }
+        return null;
+    }
+
 }

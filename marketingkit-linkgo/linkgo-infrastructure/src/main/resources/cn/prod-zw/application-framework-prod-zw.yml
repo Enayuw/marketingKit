@@ -35,7 +35,7 @@ api:
   marketingCheck:
     baseUrl: http://marketing-check
     getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
-    getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetail
+    getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetailNew
     getGeoNamesDetail: ${api.marketingCheck.baseUrl}/ipInfo/getGeoNamesDetail
 
 mybatis-plus:

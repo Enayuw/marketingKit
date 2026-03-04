@@ -15,6 +15,10 @@ public interface GeoLocationInfoMapper {
 
     List<GeoLocationInfo> searchByKeyNameAndType(@Param("keyName") String keyName, @Param("locationType") Integer locationType);
 
+    List<GeoLocationInfo> listByTypeAndKeyName(@Param("locationType") Integer locationType, @Param("keyName") String keyName);
+
+    int deleteByTypeAndKeyName(@Param("locationType") Integer locationType, @Param("keyName") String keyName);
+
     Boolean insertGeoLocationInfo(@Param("geoLocationInfo") GeoLocationInfo geoLocationInfo);
 
 }
