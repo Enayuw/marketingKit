@@ -13,6 +13,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.Math.abs;
+
 /**
  * Parse country reference Excel, extract: englishName, countryCode, chineseName
  */
@@ -109,7 +111,7 @@ public final class CountryReferenceExcelParser {
         }
         if (type == CellType.NUMERIC) {
             double n = cell.getNumericCellValue();
-            if (Math.floor(n) == n) {
+            if (abs(Math.floor(n) - n) < 1e-9) {
                 return String.valueOf((long) n);
             }
             return String.valueOf(n);

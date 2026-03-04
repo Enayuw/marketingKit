@@ -71,7 +71,9 @@ public class GeoLocationController {
 
     @VisibleForTesting
     @PostMapping("/geo_location/compare_country_reference")
-    @Operation(summary = "Compare country reference table with database", description = "Upload country reference Excel, extract englishName, countryCode, chineseName columns, compare with geo_location_info table, return inconsistent rows with matched key_name and inconsistent fields")
+    @Operation(summary = "Compare country reference table with database",
+            description = "Upload country reference Excel, extract englishName, countryCode, chineseName columns, " +
+                    "compare with geo_location_info table, return inconsistent rows with matched key_name and inconsistent fields")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
     public Result compareCountryReference(@Parameter(description = "Country reference table Excel file") @RequestPart("file") MultipartFile file) {
         try {
@@ -95,7 +97,8 @@ public class GeoLocationController {
     }
 
     @PostMapping("/geo_location/ipinfo_query_enabled")
-    @Operation(summary = "Set IpInfo query enabled/disabled", description = "Manually enable or disable IpInfo API query. Set enabled=true to re-enable, enabled=false to disable.")
+    @Operation(summary = "Set IpInfo query enabled/disabled", description = "Manually enable or disable IpInfo API query. " +
+            "Set enabled=true to re-enable, enabled=false to disable.")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
     public Result setIpInfoQueryEnabled(@Parameter(name = "enabled", required = true, description = "true=enable, false=disable") Boolean enabled) {
         try {
@@ -124,8 +127,8 @@ public class GeoLocationController {
             GeoLocationClearRequest request = new GeoLocationClearRequest();
             request.setLocationType(locationType);
             request.setKeyName(keyName);
-            request.setDeleteRedis(deleteRedis != null ? deleteRedis : true);
-            request.setDeleteDatabase(deleteDatabase != null ? deleteDatabase : true);
+            request.setDeleteRedis(deleteRedis == null || deleteRedis);
+            request.setDeleteDatabase(deleteDatabase == null || deleteDatabase);
             int count = geoLocationTranslateService.clearGeoLocationData(request);
             return new Result().setDate(count).success();
         } catch (Exception e) {
