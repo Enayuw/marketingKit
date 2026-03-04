@@ -181,7 +181,8 @@ public class AccessLogServiceImpl implements AccessLogService {
             Map<String, GeoAttribution> map = geoLocationService.getLocationByIps(apiCode, shortCode, userIp);
             GeoAttribution geoAttribution = new GeoAttribution();
             if (map != null){
-                log.warn("Geo attribution result: apiCode -> {}, shortCode -> {}, ip -> {}, attribution -> {}", apiCode, shortCode, userIp, map.get(userIp));
+                log.warn("Geo attribution result: apiCode -> {}, shortCode -> {}, ip -> {}, attribution -> {}",
+                        apiCode, shortCode, userIp, map.get(userIp));
                 geoAttribution = map.get(userIp);
             }
             String countryCode = geoAttribution.getCountryCode();

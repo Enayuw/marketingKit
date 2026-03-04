@@ -66,6 +66,8 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
     private static final double NAME_EXACT_CONTAIN_SCORE = 5.0;
     private static final double POPULATION_WEIGHT = 0.5;
 
+    private static final String REGEX = "^[A-Za-z]{2}$";
+
     @Value("${otherConfig.geoNames.user_name:00}")
     private String geoUsername;
 
@@ -127,8 +129,8 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
             request = new GeoLocationClearRequest();
         }
 
-        Boolean deleteRedis = request.getDeleteRedis() != null ? request.getDeleteRedis() : true;
-        Boolean deleteDatabase = request.getDeleteDatabase() != null ? request.getDeleteDatabase() : true;
+        Boolean deleteRedis = request.getDeleteRedis() == null || request.getDeleteRedis();
+        Boolean deleteDatabase = request.getDeleteDatabase() == null || request.getDeleteDatabase();
         Integer locationType = request.getLocationType();
         String keyName = StringUtils.isNotBlank(request.getKeyName()) ? request.getKeyName().trim() : null;
 
@@ -202,7 +204,8 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
         } else {
             GeoNamesRequestDTO params = new GeoNamesRequestDTO();
             params.setUrl(searchUrl);
-            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false,
+                    MediaType.APPLICATION_FORM_URLENCODED_VALUE);
             log.warn("open geonames result: {}", JSON.toJSONString(map));
             if ("200".equals(map.get("httpcode"))) {
                 String content = map.get("content");
@@ -322,7 +325,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
      * Check if the location is a 2-character country code
      */
     private boolean isTwoCharCountryCode(String location) {
-        return StringUtils.isNotBlank(location) && location.length() == 2 && location.matches("^[A-Za-z]{2}$");
+        return StringUtils.isNotBlank(location) && location.length() == 2 && location.matches(REGEX);
     }
 
     /**
