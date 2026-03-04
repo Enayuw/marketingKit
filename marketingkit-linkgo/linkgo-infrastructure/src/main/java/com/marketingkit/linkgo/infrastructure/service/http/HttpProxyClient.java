@@ -150,7 +150,7 @@ public class HttpProxyClient {
             }
             post.setEntity(requestEntity);
             post.setHeaders(headers);
-            RequestConfig requestConfig = getRequestConfig(isPorxy, 20000, null);
+            RequestConfig requestConfig = getRequestConfig(isPorxy, 100, null);
             post.setConfig(requestConfig);
             HttpResponse response = null;
             if (isPorxy) {
@@ -281,7 +281,7 @@ public class HttpProxyClient {
         }
         try {
             HttpGet httpGet = new HttpGet(uri);
-            RequestConfig requestConfig = getRequestConfig(isPorxy, 10000, 3000,null);
+            RequestConfig requestConfig = getRequestConfig(isPorxy, 100, 3000,null);
             httpGet.setConfig(requestConfig);
             log.warn("Request url={},proxy={}", httpGet.getURI().toString(),isPorxy);
             HttpResponse response = httpClient.execute(httpGet);
