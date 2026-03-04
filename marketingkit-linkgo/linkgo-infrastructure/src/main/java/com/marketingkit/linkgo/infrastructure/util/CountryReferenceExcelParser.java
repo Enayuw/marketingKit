@@ -1,5 +1,6 @@
-package com.marketingkit.linkgo.admin.util;
+package com.marketingkit.linkgo.infrastructure.util;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.marketingkit.linkgo.domain.location.dto.CountryReferenceDTO;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
@@ -15,6 +16,7 @@ import java.util.List;
 /**
  * Parse country reference Excel, extract: englishName, countryCode, chineseName
  */
+@VisibleForTesting
 public final class CountryReferenceExcelParser {
 
     private static final String HEADER_ENGLISH = "englishName";

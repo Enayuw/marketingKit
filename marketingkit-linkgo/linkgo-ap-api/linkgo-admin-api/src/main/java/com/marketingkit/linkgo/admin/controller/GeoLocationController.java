@@ -3,7 +3,7 @@ package com.marketingkit.linkgo.admin.controller;
 import com.google.common.annotations.VisibleForTesting;
 import com.marketingkit.common.exception.BusinessException;
 import com.marketingkit.common.model.result.Result;
-import com.marketingkit.linkgo.admin.util.CountryReferenceExcelParser;
+import com.marketingkit.linkgo.infrastructure.util.CountryReferenceExcelParser;
 import com.marketingkit.linkgo.domain.location.dto.CountryCompareResultItem;
 import com.marketingkit.linkgo.domain.location.dto.CountryReferenceDTO;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationClearRequest;
