@@ -29,6 +29,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * Geo location translation service implementation.
@@ -66,7 +67,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
     private static final double NAME_EXACT_CONTAIN_SCORE = 5.0;
     private static final double POPULATION_WEIGHT = 0.5;
 
-    private static final String REGEX = "^[A-Za-z]{2}$";
+    private static final Pattern TWO_CHAR_COUNTRY_CODE_PATTERN = Pattern.compile("^[A-Za-z]{2}$");
 
     @Value("${otherConfig.geoNames.user_name:00}")
     private String geoUsername;
@@ -325,7 +326,8 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
      * Check if the location is a 2-character country code
      */
     private boolean isTwoCharCountryCode(String location) {
-        return StringUtils.isNotBlank(location) && location.length() == 2 && location.matches(REGEX);
+        return StringUtils.isNotBlank(location) && location.length() == 2 &&
+                TWO_CHAR_COUNTRY_CODE_PATTERN.matcher(location).matches();
     }
 
     /**
