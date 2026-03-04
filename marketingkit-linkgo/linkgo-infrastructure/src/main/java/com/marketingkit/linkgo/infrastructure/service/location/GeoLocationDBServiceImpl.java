@@ -22,7 +22,7 @@ import java.util.List;
 /**
  * @ClassName GeoLocationDBServiceImpl
  * @Date 2025/10/28
- * @Deprecated Deprecated
+ * @deprecated Deprecated, scheduled for removal.
  */
 @Deprecated(forRemoval = true)
 @Slf4j
