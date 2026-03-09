@@ -38,6 +38,8 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
 
     private static final String TITLE = "[Link Auto Discover Task]";
     private static final String SOURCE_TYPE_AUTO = "AUTO";
+    private static final String NODE_TYPE_INPUT = "input";
+    private static final String NODE_TYPE_OUTPUT = "output";
 
     @Resource
     private BizTrackingLinkMapper linkMapper;
@@ -59,7 +61,34 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
         // 1. Parse graphJson to build mapping from nodeKey (nodeCode|nodeType) to graphJson node ID
         Map<String, Long> nodeKeyToGraphNodeId = parseGraphJsonNodeIds(template.getTemplate().getGraphJson());
 
-        // 2. Create link main record
+        // 2. Collect all matched template nodes (solid + dashed that have real data only)
+        Set<Long> allMatchedTemplateNodeIds = new HashSet<>();
+        List<BizTrackingTemplateNode> allMatchedNodes = new ArrayList<>();
+        if (matchResult.getMatchedSolidNodes() != null) {
+            for (BizTrackingTemplateNode node : matchResult.getMatchedSolidNodes()) {
+                if (!allMatchedTemplateNodeIds.contains(node.getId())) {
+                    allMatchedTemplateNodeIds.add(node.getId());
+                    allMatchedNodes.add(node);
+                }
+            }
+        }
+        if (matchResult.getMatchedDashedNodes() != null) {
+            for (BizTrackingTemplateNode node : matchResult.getMatchedDashedNodes()) {
+                if (!allMatchedTemplateNodeIds.contains(node.getId())) {
+                    allMatchedTemplateNodeIds.add(node.getId());
+                    allMatchedNodes.add(node);
+                }
+            }
+        }
+
+        // 3. Build graph_json containing only nodes/edges that have real data (same as biz_tracking_link_node/link_edge)
+        String graphJson = filterGraphJsonByMatchedNodes(
+                template.getTemplate().getGraphJson(),
+                allMatchedNodes,
+                matchResult.getMatchedSolidEdges(),
+                matchResult.getMatchedDashedEdges());
+
+        // 4. Create link main record with filtered graph
         BizTrackingLink link = BizTrackingLink.builder()
                 .linkCode(generateLinkCode())
                 .linkName(template.getTemplate().getTemplateName() + "_" + apiCode)
@@ -70,37 +99,13 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                 .templateId(template.getTemplate().getId())
                 .sourceType(SOURCE_TYPE_AUTO)
                 .matchTime(LocalDateTime.now())
-                .graphJson(template.getTemplate().getGraphJson())
+                .graphJson(graphJson)
                 .build();
         linkMapper.insert(link);
 
         Long linkId = link.getId();
 
-        // 3. Collect all matched template nodes
-        Set<Long> allMatchedTemplateNodeIds = new HashSet<>();
-        List<BizTrackingTemplateNode> allMatchedNodes = new ArrayList<>();
-
-        // Add solid nodes
-        if (matchResult.getMatchedSolidNodes() != null) {
-            for (BizTrackingTemplateNode node : matchResult.getMatchedSolidNodes()) {
-                if (!allMatchedTemplateNodeIds.contains(node.getId())) {
-                    allMatchedTemplateNodeIds.add(node.getId());
-                    allMatchedNodes.add(node);
-                }
-            }
-        }
-
-        // Add dashed nodes
-        if (matchResult.getMatchedDashedNodes() != null) {
-            for (BizTrackingTemplateNode node : matchResult.getMatchedDashedNodes()) {
-                if (!allMatchedTemplateNodeIds.contains(node.getId())) {
-                    allMatchedTemplateNodeIds.add(node.getId());
-                    allMatchedNodes.add(node);
-                }
-            }
-        }
-
-        // 4. Create link nodes and resolve nodeDictId
+        // 5. Create link nodes and resolve nodeDictId
         // Map: templateNodeId -> linkNodeId (for edge creation)
         Map<Long, Long> templateNodeIdToLinkNodeId = new HashMap<>();
         List<BizTrackingLinkNode> linkNodes = new ArrayList<>();
@@ -153,7 +158,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
             }
         }
 
-        // 5. Create link edges
+        // 6. Create link edges
         List<BizTrackingLinkEdge> linkEdges = new ArrayList<>();
 
         // Add solid edges
@@ -492,6 +497,79 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
         result.put("nodes", mergedNodes);
         result.put("edges", mergedEdges);
         return result.toJSONString();
+    }
+
+    /**
+     * Filter template graph_json to only include nodes and edges that have real data (i.e. same set as biz_tracking_link_node / link_edge).
+     * - Nodes: keep input/output nodes (start/end) plus nodes whose nodeCode|nodeType is in matchedNodes (match by nodeKey, not by id; graph node id may differ from template_node.id).
+     * - Edges: keep edges where both source and target are in kept nodes.
+     */
+    private String filterGraphJsonByMatchedNodes(String templateGraphJson,
+                                                 List<BizTrackingTemplateNode> matchedNodes,
+                                                 List<BizTrackingTemplateEdge> matchedSolidEdges,
+                                                 List<BizTrackingTemplateEdge> matchedDashedEdges) {
+        if (!StringUtils.hasText(templateGraphJson)) {
+            return templateGraphJson;
+        }
+        try {
+            JSONObject root = JSON.parseObject(templateGraphJson);
+            JSONArray templateNodesArr = root.getJSONArray("nodes");
+            JSONArray templateEdgesArr = root.getJSONArray("edges");
+            if (templateNodesArr == null || templateNodesArr.isEmpty()) {
+                return templateGraphJson;
+            }
+
+            Set<String> matchedNodeKeys = matchedNodes != null
+                    ? matchedNodes.stream().map(n -> buildNodeKey(n.getNodeCode(), n.getNodeType())).collect(Collectors.toSet())
+                    : Collections.emptySet();
+
+            JSONArray filteredNodes = new JSONArray();
+            Set<String> keptNodeIds = new HashSet<>();
+            for (int i = 0; i < templateNodesArr.size(); i++) {
+                JSONObject node = templateNodesArr.getJSONObject(i);
+                String id = node.getString("id");
+                if (id == null) continue;
+                String type = node.getString("type");
+                if (type != null) {
+                    type = type.toLowerCase();
+                    if (NODE_TYPE_INPUT.equals(type) || NODE_TYPE_OUTPUT.equals(type)) {
+                        filteredNodes.add(node);
+                        keptNodeIds.add(id);
+                        continue;
+                    }
+                }
+                JSONObject data = node.getJSONObject("data");
+                if (data != null) {
+                    String nodeCode = data.getString("nodeCode");
+                    String nodeType = data.getString("nodeType");
+                    if (nodeCode != null && nodeType != null && matchedNodeKeys.contains(buildNodeKey(nodeCode, nodeType))) {
+                        filteredNodes.add(node);
+                        keptNodeIds.add(id);
+                    }
+                }
+            }
+
+            JSONArray filteredEdges = new JSONArray();
+            if (templateEdgesArr != null) {
+                for (int i = 0; i < templateEdgesArr.size(); i++) {
+                    JSONObject edge = templateEdgesArr.getJSONObject(i);
+                    String src = edge.getString("source");
+                    String tgt = edge.getString("target");
+                    if (src == null || tgt == null) continue;
+                    if (keptNodeIds.contains(src) && keptNodeIds.contains(tgt)) {
+                        filteredEdges.add(edge);
+                    }
+                }
+            }
+
+            JSONObject result = new JSONObject();
+            result.put("nodes", filteredNodes);
+            result.put("edges", filteredEdges);
+            return result.toJSONString();
+        } catch (Exception e) {
+            log.warn(TITLE + " Failed to filter graphJson by matched nodes: {}", e.getMessage());
+            return templateGraphJson;
+        }
     }
 
     /**
