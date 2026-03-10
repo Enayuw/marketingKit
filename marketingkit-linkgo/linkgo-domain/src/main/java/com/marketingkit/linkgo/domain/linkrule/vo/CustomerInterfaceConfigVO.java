@@ -25,6 +25,8 @@ public class CustomerInterfaceConfigVO {
 
     private String callbackUrl;
 
+    private Integer isProxy;
+
     private Integer enableMock;
 
     private String mockScenario;
