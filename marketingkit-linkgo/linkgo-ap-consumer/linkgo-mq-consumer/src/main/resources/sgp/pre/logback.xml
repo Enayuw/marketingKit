@@ -4,20 +4,13 @@
     <!-- Application name -->
     <property name="APP_NAME" value="${NAME:-linkgo-mq-consumer}"/>
     <property name="POD_NAME" value="${POD_NAME:-local}"/>
-    <property name="LOG_LEVEL" value="${LOG_LEVEL:-INFO}"/>
+    <property name="LOG_LEVEL" value="${LOG_LEVEL:-WARN}"/>
     <!-- The path to save the log file, first check the system property -Dlog.dir, if it exists, use it; otherwise, create a logs directory in the current directory for log storage -->
     <property name="LOG_HOME" value="/opt/SpringCloud/logs/${APP_NAME}/${POD_NAME}"/>
     <!-- Log output format -->
     <property name="ENCODER_PATTERN"
               value="%d{yyyy-MM-dd HH:mm:ss.SSS} [${POD_NAME}] [%thread] %-5level [%logger] -%msg%n"/>
     <contextName>${APP_NAME}</contextName>
-
-    <!-- Console log: output all logs to the console -->
-    <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
-        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
-            <Pattern>${ENCODER_PATTERN}</Pattern>
-        </encoder>
-    </appender>
 
     <appender name="RollingFile" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_HOME}/${POD_NAME}.log</file>
@@ -45,7 +38,7 @@
 
     <!-- 2023-06-15 11:23 Log template for sending alerts -->
     <property name="ALARM_ERROR_PATTERN"
-              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [${POD_NAME}] [%thread] %-5level [%logger] -ALERT_LEVEL:ERROR ERROR_CODE:60000 SUBJECT:Marketing Platform ${APP_NAME} Service Critical Error Alert MESSAGE :%msg%n"/>
+              value="%d{yyyy-MM-dd HH:mm:ss.SSS} [${POD_NAME}] [%thread] %-5level [%logger] -ALERT_LEVEL:ERROR ERROR_CODE:60000 SUBJECT:Marketing Platform ${APP_NAME} Service Critical Error Alert MESSAGE:%msg%n"/>
 
     <appender name="ALARM_ERROR_ROLLING_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
         <file>${LOG_HOME}/${POD_NAME}-alarm.log</file>
@@ -72,17 +65,16 @@
     <!--TRACE, DEBUG, INFO, WARN, ERROR, ALL and OFF -->
     <!--myibatis log configure-->
 
-    <logger name="com.apache.ibatis" level="DEBUG"/>
-    <logger name="java.sql.Connection" level="DEBUG"/>
-    <logger name="java.sql.Statement" level="DEBUG"/>
-    <logger name="java.sql.PreparedStatement" level="DEBUG"/>
+    <logger name="org.apache.ibatis" level="INFO"/>
+    <logger name="java.sql.Connection" level="INFO"/>
+    <logger name="java.sql.Statement" level="INFO"/>
+    <logger name="java.sql.PreparedStatement" level="INFO"/>
     <logger name="org.springframework.boot.context.embedded.tomcat" level="INFO"/>
     <logger name="com.netflix.discovery.shared.resolver.aws.ConfigClusterResolver" level="ERROR"/>
 
 
-    <root level="INFO">
-        <appender-ref ref="STDOUT"/>
+    <root level="${LOG_LEVEL}">
         <appender-ref ref="ASYNC"/>
         <appender-ref ref="ALARM_ERROR_ASYNC"/>
     </root>
-</configuration> 
+</configuration>
