@@ -178,8 +178,13 @@ public class AccessLogServiceImpl implements AccessLogService {
                     .eq(ShortLinkDetailsPO::getDelFlag, 0);
             List<ShortLinkDetailsPO> detailsPOList = shortLinkMapper.selectList(wrapper);
             ShortLinkDetailsPO detail = detailsPOList.get(0);
-            Map<String, GeoAttribution> map = geoLocationService.getLocationByIps(Collections.singletonList(userIp));
-            GeoAttribution geoAttribution = map != null ? map.get(userIp) : new GeoAttribution();
+            Map<String, GeoAttribution> map = geoLocationService.getLocationByIps(apiCode, shortCode, userIp);
+            GeoAttribution geoAttribution = new GeoAttribution();
+            if (map != null){
+                log.warn("Geo attribution result: apiCode -> {}, shortCode -> {}, ip -> {}, attribution -> {}",
+                        apiCode, shortCode, userIp, map.get(userIp));
+                geoAttribution = map.get(userIp);
+            }
             String countryCode = geoAttribution.getCountryCode();
             Boolean isCountryMatch = isCountryMatch(apiCode, countryCode);
             Boolean isAbnormal = !isCountryMatch || riskResult.isAbnormal();

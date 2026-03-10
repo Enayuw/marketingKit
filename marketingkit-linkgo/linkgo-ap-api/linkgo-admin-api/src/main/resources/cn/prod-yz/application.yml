@@ -15,3 +15,7 @@ springdoc:
     url: /compass-api/api/linkgo-admin-api/v3/api-docs
     path: /swagger-ui.html
     disable-swagger-default-url: false
+
+geo:
+  location:
+    enabled: true
