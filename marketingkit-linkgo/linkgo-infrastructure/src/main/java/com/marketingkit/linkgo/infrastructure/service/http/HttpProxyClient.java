@@ -66,6 +66,50 @@ public class HttpProxyClient {
         return sendByCode(param, url, isPorxy, mediaType, null);
     }
 
+    /**
+     * Send POST request with JSON string parameter, support proxy
+     * This method is specifically for sending already-serialized JSON strings
+     *
+     * @param jsonParam  JSON parameter string (already serialized)
+     * @param url        Request URL
+     * @param isProxy    Whether to access via proxy
+     * @return Response map with httpcode and content
+     */
+    public HashMap<String, String> sendPostRequestWithProxy(String jsonParam, String url, Boolean isProxy) {
+        HttpClient httpClient = getHttpClientInner(isProxy);
+        HashMap<String, String> res = new HashMap<>();
+        try {
+            HttpPost post = new HttpPost(url);
+            StringEntity requestEntity = new StringEntity(jsonParam, CHARSET_UTF8);
+            post.setEntity(requestEntity);
+            post.setHeader("content-type", MediaType.APPLICATION_JSON_UTF8_VALUE);
+            RequestConfig requestConfig = getRequestConfig(isProxy, 10000, null);
+            post.setConfig(requestConfig);
+            
+            HttpResponse response;
+            if (isProxy) {
+                AuthCache authCache = new BasicAuthCache();
+                AuthScheme authScheme = new BasicScheme(ChallengeState.PROXY);
+                authCache.put(new HttpHost(proxyHost, proxyPort), authScheme);
+                HttpContext httpContext = new BasicHttpContext();
+                httpContext.setAttribute(ClientContext.AUTH_CACHE, authCache);
+                response = httpClient.execute(post, httpContext);
+            } else {
+                response = httpClient.execute(post);
+            }
+            
+            int statusCode = response.getStatusLine().getStatusCode();
+            res.put("httpcode", String.valueOf(statusCode));
+            String result = EntityUtils.toString(response.getEntity(), CHARSET_UTF8);
+            res.put("content", result);
+            post.releaseConnection();
+        } catch (Exception e) {
+            log.error("url={} param={}", url, jsonParam, e);
+            res.put("content", e.getMessage());
+        }
+        return res;
+    }
+
     public HashMap<String, String> sendByCodeWithLogWithHeader(Object param, String url, Boolean isPorxy, String mediaType, Header[] headers) {
         return sendByCodePoolWithHeader(param, url, isPorxy, mediaType, headers);
     }
@@ -104,7 +148,7 @@ public class HttpProxyClient {
             }
             post.setEntity(requestEntity);
             post.setHeader("content-type", mediaType);
-            RequestConfig requestConfig = getRequestConfig(isProxy, 10000, proxyType);
+            RequestConfig requestConfig = getRequestConfig(isProxy, 20000, proxyType);
             post.setConfig(requestConfig);
             HttpResponse response = null;
             if (isProxy) {
@@ -281,7 +325,7 @@ public class HttpProxyClient {
         }
         try {
             HttpGet httpGet = new HttpGet(uri);
-            RequestConfig requestConfig = getRequestConfig(isPorxy, 10000, 3000,null);
+            RequestConfig requestConfig = getRequestConfig(isPorxy, 20000, 3000,null);
             httpGet.setConfig(requestConfig);
             log.warn("Request url={},proxy={}", httpGet.getURI().toString(),isPorxy);
             HttpResponse response = httpClient.execute(httpGet);
