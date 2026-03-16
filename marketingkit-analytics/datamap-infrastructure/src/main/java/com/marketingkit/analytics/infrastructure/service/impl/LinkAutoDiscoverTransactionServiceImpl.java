@@ -58,7 +58,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
     public void generateNewLink(String apiCode, MatchResult matchResult) {
         TemplateDTO template = matchResult.getTemplate();
 
-        // 1. Parse graphJson to build mapping from nodeKey (nodeCode|nodeType) to graphJson node ID
+        // 1. Parse graphJson to build mapping from nodeKey (nodeCode|nodeType) to graph node id (for link_node.node_id)
         Map<String, Long> nodeKeyToGraphNodeId = parseGraphJsonNodeIds(template.getTemplate().getGraphJson());
 
         // 2. Collect all matched template nodes (solid + dashed that have real data only)
@@ -87,6 +87,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                 allMatchedNodes,
                 matchResult.getMatchedSolidEdges(),
                 matchResult.getMatchedDashedEdges());
+        graphJson = fillGraphJsonNodeIdsFromDict(apiCode, graphJson);
 
         // 4. Create link main record with filtered graph
         BizTrackingLink link = BizTrackingLink.builder()
@@ -119,7 +120,6 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                 continue;
             }
 
-            // Get nodeId from graphJson using nodeCode|nodeType as key
             String nodeKey = buildNodeKey(templateNode.getNodeCode(), templateNode.getNodeType());
             Long graphNodeId = nodeKeyToGraphNodeId.get(nodeKey);
             if (graphNodeId == null) {
@@ -347,6 +347,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
             }
         }
         String mergedGraphJson = mergeGraphJson(link.getGraphJson(), template.getTemplate().getGraphJson(), newNodeKeys);
+        mergedGraphJson = fillGraphJsonNodeIdsFromDict(apiCode, mergedGraphJson);
 
         link.setMatchTime(LocalDateTime.now());
         link.setTemplateId(template.getTemplate().getId());
@@ -569,6 +570,49 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
         } catch (Exception e) {
             log.warn(TITLE + " Failed to filter graphJson by matched nodes: {}", e.getMessage());
             return templateGraphJson;
+        }
+    }
+
+    /**
+     * Fill graphJson data.id and data.nodeDictId with biz_tracking_node_dict.id for the given apiCode.
+     * Outer node id and edges are unchanged; only data fields are updated for business nodes (nodeCode + nodeType).
+     */
+    private String fillGraphJsonNodeIdsFromDict(String apiCode, String graphJson) {
+        if (!StringUtils.hasText(graphJson)) {
+            return graphJson;
+        }
+        try {
+            JSONObject root = JSON.parseObject(graphJson);
+            JSONArray nodesArr = root.getJSONArray("nodes");
+            if (nodesArr == null || nodesArr.isEmpty()) {
+                return graphJson;
+            }
+            for (int i = 0; i < nodesArr.size(); i++) {
+                JSONObject node = nodesArr.getJSONObject(i);
+                String type = node.getString("type");
+                if (type != null) {
+                    type = type.toLowerCase();
+                    if (NODE_TYPE_INPUT.equals(type) || NODE_TYPE_OUTPUT.equals(type)) {
+                        continue;
+                    }
+                }
+                JSONObject data = node.getJSONObject("data");
+                if (data == null) continue;
+                String nodeCode = data.getString("nodeCode");
+                String nodeType = data.getString("nodeType");
+                if (nodeCode == null || nodeType == null) continue;
+                Long nodeDictId = findNodeDictId(apiCode, nodeCode, nodeType);
+                if (nodeDictId == null) {
+                    log.warn(TITLE + " No nodeDictId for apiCode={}, nodeCode={}, nodeType={}", apiCode, nodeCode, nodeType);
+                    continue;
+                }
+                data.put("id", nodeDictId);
+                data.put("nodeDictId", nodeDictId);
+            }
+            return root.toJSONString();
+        } catch (Exception e) {
+            log.warn(TITLE + " Failed to fill graphJson nodeIds from dict: {}", e.getMessage());
+            return graphJson;
         }
     }
 
