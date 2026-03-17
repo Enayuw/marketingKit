@@ -141,8 +141,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      */
     private GeoAttribution buildGeoAttribution(String originalCountry, String originalRegion, String originalCity) {
         GeoAttribution geoAttribution = new GeoAttribution();
-
-        // Store original values
         geoAttribution.setOriginalCountry(originalCountry);
         geoAttribution.setOriginalRegion(originalRegion);
         geoAttribution.setOriginalCity(originalCity);
@@ -194,7 +192,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             String originalCountry = (parts.length > 0 && !Objects.equals(parts[0], "0")) ? parts[0] : "";
             String originalRegion = (parts.length > 1 && !Objects.equals(parts[1], "0")) ? parts[1] : "";
             String originalCity = (parts.length > 2 && !Objects.equals(parts[2], "0")) ? parts[2] : "";
-            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{},originalCity:{}",
+            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                     apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
             return buildGeoAttribution(originalCountry, originalRegion, originalCity);
         } catch (Exception e) {
@@ -557,85 +555,40 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
 
     /**
-     * Get location for single IP with priority-based querying and intelligent field completion
+     * Get location for single IP with priority-based querying
      * <p>
      * Logic:
      * 1. Query each data source in priority order
-     * 2. If the first priority has all complete fields, return directly
-     * 3. If there are empty fields, continue to query the next priority
-     * 4. For each field (country -> region -> city), fill according to the following rules:
-     * - Check if the previous field matches (e.g., check if region matches when filling city, check if country matches when filling region)
-     * - If the previous field matches, use the current priority value to fill the empty field
-     * 5. Repeat until all fields are filled or all data sources have been queried
+     * 2. Use the first source that returns a non-empty country, taking all its fields (country, region, city) together
+     * 3. No cross-priority field completion — region/city only come from the same source as country
      */
     private GeoAttribution getLocationByIpWithPriority(String apiCode, String shortCode, String ip) {
-        // Define priority order
         List<Integer> priorities;
         if (internationalConfig != null && !internationalConfig.isOpenType()) {
-            // Internal configuration: Ip2Region -> GeoIp -> IpInfo -> LLM
             priorities = Arrays.asList(1, 2, 3, 4);
         } else {
-            // External configuration: GeoIp -> IpInfo -> LLM
             priorities = Arrays.asList(1, 2, 3);
         }
 
-        // Initialize result object
-        GeoAttribution result = new GeoAttribution();
-
-        // Query each priority in order
         for (Integer priority : priorities) {
             try {
-                // Execute query method based on priority
                 GeoAttribution locationData = executeQueryByPriority(apiCode, shortCode, ip, priority);
 
-                if (locationData == null) {
+                if (locationData == null || locationData.getCountryName().isEmpty()) {
                     continue;
                 }
 
-                // Fill country field (highest priority)
-                if (result.getCountryName().isEmpty() && !locationData.getCountryName().isEmpty()) {
-                    result.setCountryInfo(locationData.getCountryInfo());
-                    result.setOriginalCountry(locationData.getOriginalCountry());
-                    logger.warn("IP: {} - Priority {} filled country: {}", ip, priority, locationData.getCountryInfo());
-                }
-
-                // Fill region field (requires country match)
-                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty() && !locationData.getRegionName().isEmpty() &&
-                        !locationData.getCountryName().isEmpty() &&
-                        result.getCountryName().equals(locationData.getCountryName())) {
-                    result.setRegionInfo(locationData.getRegionInfo());
-                    result.setOriginalRegion(locationData.getOriginalRegion());
-                    logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
-                }
-
-
-                // Fill city field (requires both country and region match)
-                if (canFillCityField(result, locationData)) {
-                    result.setCityInfo(locationData.getCityInfo());
-                    result.setOriginalCity(locationData.getOriginalCity());
-                    logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
-                }
-
-
-                // Early return if all fields are filled
-                if (isLocationComplete(result)) {
-                    logger.warn("IP: {} - All fields completed at priority {}", ip, priority);
-                    return result;
-                }
+                logger.warn("IP: {} - Priority {} filled country:{}, region:{}, city:{}",
+                        ip, priority, locationData.getCountryName(), locationData.getRegionName(), locationData.getCityName());
+                return locationData;
 
             } catch (Exception e) {
                 logger.error("Priority {} query failed for IP: {}, error: {}", priority, ip, e.getMessage());
-                // Continue to next priority
             }
         }
 
-        logger.warn("IP: {} - Final result: country={}, region={}, city={}, countryCode={}",
-                ip,
-                result.getCountryName(),
-                result.getRegionName(),
-                result.getCityName(),
-                result.getCountryCode());
-        return result;
+        logger.warn("IP: {} - No country found from any data source", ip);
+        return new GeoAttribution();
     }
 
     /**
@@ -662,47 +615,4 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         }
     }
 
-    /**
-     * Check if location data has complete information (country, region, city all have values)
-     */
-    private boolean isLocationComplete(GeoAttribution locationData) {
-        if (locationData == null) {
-            return false;
-        }
-
-        return !locationData.getCountryName().isEmpty() &&
-                !locationData.getRegionName().isEmpty() &&
-                !locationData.getCityName().isEmpty();
-    }
-
-    /**
-     * Check if city field can be filled from locationData
-     * Conditions:
-     * 1. Result's city is empty
-     * 2. Result has both country and region
-     * 3. LocationData has city, country, and region
-     * 4. Country and region match between result and locationData
-     */
-    private boolean canFillCityField(GeoAttribution result, GeoAttribution locationData) {
-        // Result's city must be empty
-        if (!result.getCityName().isEmpty()) {
-            return false;
-        }
-
-        // Result must have both country and region
-        if (result.getCountryName().isEmpty() || result.getRegionName().isEmpty()) {
-            return false;
-        }
-
-        // LocationData must have city, country, and region
-        if (locationData.getCityName().isEmpty() ||
-                locationData.getCountryName().isEmpty() ||
-                locationData.getRegionName().isEmpty()) {
-            return false;
-        }
-
-        // Country and region must match
-        return result.getCountryName().equals(locationData.getCountryName()) &&
-                result.getRegionName().equals(locationData.getRegionName());
-    }
 }
