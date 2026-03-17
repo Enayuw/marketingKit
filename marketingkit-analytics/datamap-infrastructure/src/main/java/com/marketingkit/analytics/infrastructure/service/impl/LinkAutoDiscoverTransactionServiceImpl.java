@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import javax.annotation.Resource;
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -574,8 +575,9 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
     }
 
     /**
-     * Fill graphJson data.id and data.nodeDictId with biz_tracking_node_dict.id for the given apiCode.
-     * Outer node id and edges are unchanged; only data fields are updated for business nodes (nodeCode + nodeType).
+     * Fill graphJson data with biz_tracking_node_dict id and link metadata for the given apiCode.
+     * For business nodes (nodeCode + nodeType): set data.id, data.nodeDictId, data.apiCode, data.isActive, data.createTime, data.updateTime.
+     * Outer node id and edges are unchanged.
      */
     private String fillGraphJsonNodeIdsFromDict(String apiCode, String graphJson) {
         if (!StringUtils.hasText(graphJson)) {
@@ -587,6 +589,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
             if (nodesArr == null || nodesArr.isEmpty()) {
                 return graphJson;
             }
+            String nowIso = Instant.now().toString();
             for (int i = 0; i < nodesArr.size(); i++) {
                 JSONObject node = nodesArr.getJSONObject(i);
                 String type = node.getString("type");
@@ -608,6 +611,10 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                 }
                 data.put("id", nodeDictId);
                 data.put("nodeDictId", nodeDictId);
+                data.put("apiCode", apiCode);
+                data.put("isActive", 1);
+                data.put("createTime", nowIso);
+                data.put("updateTime", nowIso);
             }
             return root.toJSONString();
         } catch (Exception e) {
