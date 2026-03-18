@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.BizTrackingLinkEdgeMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.analytics.infrastructure.db.po.BizTrackingLinkEdge">
+        <id column="id" property="id"/>
+        <result column="link_id" property="linkId"/>
+        <result column="from_node_id" property="fromNodeId"/>
+        <result column="to_node_id" property="toNodeId"/>
+        <result column="edge_type" property="edgeType"/>
+        <result column="description" property="description"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, link_id, from_node_id, to_node_id, edge_type, description, created_time, updated_time
+    </sql>
+
+    <select id="selectByLinkId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM biz_tracking_link_edge
+        WHERE link_id = #{linkId}
+        ORDER BY id ASC
+    </select>
+
+    <insert id="batchInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_tracking_link_edge (link_id, from_node_id, to_node_id, edge_type, description)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.linkId}, #{item.fromNodeId}, #{item.toNodeId}, #{item.edgeType}, #{item.description})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByLinkId">
+        DELETE FROM biz_tracking_link_edge
+        WHERE link_id = #{linkId}
+    </delete>
+
+</mapper>

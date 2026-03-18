@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.BizTrackingLinkNodeMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.analytics.infrastructure.db.po.BizTrackingLinkNode">
+        <id column="id" property="id"/>
+        <result column="link_id" property="linkId"/>
+        <result column="node_id" property="nodeId"/>
+        <result column="node_dict_id" property="nodeDictId"/>
+        <result column="node_alias" property="nodeAlias"/>
+        <result column="edge_type" property="edgeType"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
     
     <!-- Query all enabled link node configurations -->
     <select id="selectEnabledLinkNodeConfigs" resultType="com.marketingkit.analytics.infrastructure.db.dto.LinkNodeConfigDTO">
@@ -22,5 +34,25 @@
         WHERE l.status = 1
         ORDER BY l.id
     </select>
+
+    <select id="selectByLinkId" resultMap="BaseResultMap">
+        SELECT id, link_id, node_id, node_dict_id, node_alias, edge_type, status, created_time, updated_time
+        FROM biz_tracking_link_node
+        WHERE link_id = #{linkId}
+        ORDER BY id ASC
+    </select>
+
+    <insert id="batchInsert" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO biz_tracking_link_node (link_id, node_id, node_dict_id, node_alias, edge_type, status)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.linkId}, #{item.nodeId}, #{item.nodeDictId}, #{item.nodeAlias}, #{item.edgeType}, #{item.status})
+        </foreach>
+    </insert>
+
+    <delete id="deleteByLinkId">
+        DELETE FROM biz_tracking_link_node
+        WHERE link_id = #{linkId}
+    </delete>
     
 </mapper>

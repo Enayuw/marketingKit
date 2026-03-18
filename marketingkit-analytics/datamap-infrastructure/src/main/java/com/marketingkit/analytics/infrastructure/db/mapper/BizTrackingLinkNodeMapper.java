@@ -6,6 +6,7 @@ import com.marketingkit.analytics.infrastructure.config.DataSourceConstants;
 import com.marketingkit.analytics.infrastructure.db.dto.LinkNodeConfigDTO;
 import com.marketingkit.analytics.infrastructure.db.po.BizTrackingLinkNode;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
@@ -28,5 +29,28 @@ public interface BizTrackingLinkNodeMapper extends BaseMapper<BizTrackingLinkNod
      * @return List of link node configurations
      */
     List<LinkNodeConfigDTO> selectEnabledLinkNodeConfigs();
-
+    
+    /**
+     * Query nodes by link ID
+     * 
+     * @param linkId link ID
+     * @return node list
+     */
+    List<BizTrackingLinkNode> selectByLinkId(@Param("linkId") Long linkId);
+    
+    /**
+     * Batch insert nodes
+     * 
+     * @param list node list
+     * @return affected rows
+     */
+    int batchInsert(@Param("list") List<BizTrackingLinkNode> list);
+    
+    /**
+     * Delete nodes by link ID
+     * 
+     * @param linkId link ID
+     * @return affected rows
+     */
+    int deleteByLinkId(@Param("linkId") Long linkId);
 }
