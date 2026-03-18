@@ -348,7 +348,7 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
             
             // Get edges of existing link
             List<BizTrackingLinkEdge> existingEdges = linkEdgeMapper.selectByLinkId(existingLink.getId());
-            Set<String> existingEdgeSet = buildExistingEdgeSet(apiCode, existingNodes, existingEdges);
+            Set<String> existingEdgeSet = buildExistingEdgeSet(existingNodes, existingEdges);
             
             // Case 1: Exactly same - skip
             if (existingEdgeSet.equals(matchedEdgeSet)) {
@@ -437,7 +437,7 @@ public class LinkAutoDiscoverServiceImpl implements LinkAutoDiscoverService {
      * Build edge set for existing link
      * Need to convert nodeDictId to nodeKey by looking up node dictionary
      */
-    private Set<String> buildExistingEdgeSet(String apiCode, List<BizTrackingLinkNode> nodes, List<BizTrackingLinkEdge> edges) {
+    private Set<String> buildExistingEdgeSet(List<BizTrackingLinkNode> nodes, List<BizTrackingLinkEdge> edges) {
         if (CollectionUtils.isEmpty(nodes) || CollectionUtils.isEmpty(edges)) {
             return Collections.emptySet();
         }

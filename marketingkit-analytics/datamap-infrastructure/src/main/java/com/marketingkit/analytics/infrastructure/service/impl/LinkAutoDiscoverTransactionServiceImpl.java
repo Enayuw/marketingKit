@@ -85,9 +85,7 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
         // 3. Build graph_json containing only nodes/edges that have real data (same as biz_tracking_link_node/link_edge)
         String graphJson = filterGraphJsonByMatchedNodes(
                 template.getTemplate().getGraphJson(),
-                allMatchedNodes,
-                matchResult.getMatchedSolidEdges(),
-                matchResult.getMatchedDashedEdges());
+                allMatchedNodes);
         graphJson = fillGraphJsonNodeIdsFromDict(apiCode, graphJson);
 
         // 4. Create link main record with filtered graph
@@ -360,12 +358,10 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
     }
 
     /**
-     * Merge existing link graphJson with template graphJson: keep all existing nodes/edges, append only new nodes and new edges from template.
-     * New nodes are those whose nodeKey (nodeCode|nodeType) is in newNodeKeys. New edges are template edges whose both endpoints exist in merged nodes and are not already in existing.
-     *
      * @param existingGraphJson current link graph JSON (may be null or empty)
      * @param templateGraphJson template graph JSON
-     * @param newNodeKeys       set of "nodeCode|nodeType" for nodes that were newly added to the link in this update
+     * @param newNodeKeys       set of "nodeCode|nodeType" for
+     *                          nodes that were newly added to the link in this update
      * @return merged JSON string with structure { "nodes": [...], "edges": [...] }
      */
     private String mergeGraphJson(String existingGraphJson, String templateGraphJson, Set<String> newNodeKeys) {
@@ -427,7 +423,9 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                     for (int i = 0; i < templateNodes.size(); i++) {
                         JSONObject node = templateNodes.getJSONObject(i);
                         JSONObject data = node.getJSONObject("data");
-                        if (data == null) continue;
+                        if (data == null) {
+                            continue;
+                        }
                         String nodeCode = data.getString("nodeCode");
                         String nodeType = data.getString("nodeType");
                         String nid = node.getString("id");
@@ -450,7 +448,9 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                     for (int i = 0; i < templateNodes.size(); i++) {
                         JSONObject node = templateNodes.getJSONObject(i);
                         JSONObject data = node.getJSONObject("data");
-                        if (data == null) continue;
+                        if (data == null) {
+                            continue;
+                        }
                         String nodeCode = data.getString("nodeCode");
                         String nodeType = data.getString("nodeType");
                         if (nodeCode != null && nodeType != null && newNodeKeys.contains(buildNodeKey(nodeCode, nodeType))) {
@@ -477,12 +477,18 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                         JSONObject edge = templateEdges.getJSONObject(i);
                         String src = edge.getString("source");
                         String tgt = edge.getString("target");
-                        if (src == null || tgt == null) continue;
+                        if (src == null || tgt == null) {
+                            continue;
+                        }
                         String fromId = mergedNodeIds.contains(src) ? src : existingNodeKeyToGraphId.get(templateNodeIdToKey.get(src));
                         String toId = mergedNodeIds.contains(tgt) ? tgt : existingNodeKeyToGraphId.get(templateNodeIdToKey.get(tgt));
-                        if (fromId == null || toId == null) continue;
+                        if (fromId == null || toId == null) {
+                            continue;
+                        }
                         String edgeKey = fromId + "->" + toId;
-                        if (existingEdgeKeys.contains(edgeKey)) continue;
+                        if (existingEdgeKeys.contains(edgeKey)) {
+                            continue;
+                        }
                         existingEdgeKeys.add(edgeKey);
                         JSONObject edgeCopy = new JSONObject(edge);
                         edgeCopy.put("source", fromId);
@@ -502,14 +508,14 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
     }
 
     /**
-     * Filter template graph_json to only include nodes and edges that have real data (i.e. same set as biz_tracking_link_node / link_edge).
-     * - Nodes: keep input/output nodes (start/end) plus nodes whose nodeCode|nodeType is in matchedNodes (match by nodeKey, not by id; graph node id may differ from template_node.id).
+     * Filter template graph_json to only include nodes and edges that have real
+     * data (i.e. same set as biz_tracking_link_node / link_edge).
+     * - Nodes: keep input/output nodes (start/end) plus nodes whose nodeCode|nodeType
+     * is in matchedNodes (match by nodeKey, not by id; graph node id may differ from template_node.id).
      * - Edges: keep edges where both source and target are in kept nodes.
      */
     private String filterGraphJsonByMatchedNodes(String templateGraphJson,
-                                                 List<BizTrackingTemplateNode> matchedNodes,
-                                                 List<BizTrackingTemplateEdge> matchedSolidEdges,
-                                                 List<BizTrackingTemplateEdge> matchedDashedEdges) {
+                                                 List<BizTrackingTemplateNode> matchedNodes) {
         if (!StringUtils.hasText(templateGraphJson)) {
             return templateGraphJson;
         }
@@ -530,7 +536,9 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
             for (int i = 0; i < templateNodesArr.size(); i++) {
                 JSONObject node = templateNodesArr.getJSONObject(i);
                 String id = node.getString("id");
-                if (id == null) continue;
+                if (id == null) {
+                    continue;
+                }
                 String type = node.getString("type");
                 if (type != null) {
                     type = type.toLowerCase();
@@ -557,7 +565,9 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                     JSONObject edge = templateEdgesArr.getJSONObject(i);
                     String src = edge.getString("source");
                     String tgt = edge.getString("target");
-                    if (src == null || tgt == null) continue;
+                    if (src == null || tgt == null) {
+                        continue;
+                    }
                     if (keptNodeIds.contains(src) && keptNodeIds.contains(tgt)) {
                         filteredEdges.add(edge);
                     }
@@ -600,10 +610,14 @@ public class LinkAutoDiscoverTransactionServiceImpl implements LinkAutoDiscoverT
                     }
                 }
                 JSONObject data = node.getJSONObject("data");
-                if (data == null) continue;
+                if (data == null) {
+                    continue;
+                }
                 String nodeCode = data.getString("nodeCode");
                 String nodeType = data.getString("nodeType");
-                if (nodeCode == null || nodeType == null) continue;
+                if (nodeCode == null || nodeType == null) {
+                    continue;
+                }
                 Long nodeDictId = findNodeDictId(apiCode, nodeCode, nodeType);
                 if (nodeDictId == null) {
                     log.warn(TITLE + " No nodeDictId for apiCode={}, nodeCode={}, nodeType={}", apiCode, nodeCode, nodeType);
