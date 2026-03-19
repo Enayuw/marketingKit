@@ -244,8 +244,8 @@ public class LinkRuleDomainServiceImpl implements LinkRuleDomainService {
                     ParamMappingRule paramMappingRule = JSONUtil.toBean(paramRuleStr, ParamMappingRule.class);
 
                     // If mapping rules exist, perform parameter mapping and validation
-                    if (paramMappingRule != null && paramMappingRule.getMapping() != null) {
-                        for (ParamMappingRule.MappingItem mapper : paramMappingRule.getMapping()) {
+                    if (paramMappingRule != null && paramMappingRule.getMapper() != null) {
+                        for (ParamMappingRule.MappingItem mapper : paramMappingRule.getMapper()) {
                             String value = linkParams.getStr(mapper.getSourceKey());
 
                             // Required parameter validation
