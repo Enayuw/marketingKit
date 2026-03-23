@@ -250,7 +250,7 @@ public class LinkRuleDomainServiceImpl implements LinkRuleDomainService {
 
                             // Required parameter validation
                             if (mapper.getIsMust() == 1 && ObjectUtil.isEmpty(value)) {
-                                throw new BusinessException(String.format("Parameter %s is required", mapper.getSourceKey()));
+                                return targetSourceUrl;
                             }
 
                             if (ObjectUtil.isNotEmpty(value)) {
