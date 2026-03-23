@@ -6,6 +6,7 @@
         <id column="id" property="id" jdbcType="BIGINT"/>
         <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
         <result column="callback_url" property="callbackUrl" jdbcType="VARCHAR"/>
+        <result column="is_proxy" property="isProxy" jdbcType="TINYINT"/>
         <result column="enable_mock" property="enableMock" jdbcType="TINYINT"/>
         <result column="mock_scenario" property="mockScenario" jdbcType="VARCHAR"/>
         <result column="status" property="status" jdbcType="TINYINT"/>
@@ -16,7 +17,7 @@
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, api_code, callback_url, enable_mock, mock_scenario, status, remark, create_time, update_time, rule_group_code
+        id, api_code, callback_url, is_proxy, enable_mock, mock_scenario, status, remark, create_time, update_time, rule_group_code
     </sql>
 
     <select id="selectByApiCode" resultMap="BaseResultMap">

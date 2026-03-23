@@ -33,6 +33,9 @@ public class CustomerInterfaceConfigPO {
     @TableField("callback_url")
     private String callbackUrl;
 
+    @TableField("is_proxy")
+    private Integer isProxy;
+
     @TableField("enable_mock")
     private Integer enableMock;
 

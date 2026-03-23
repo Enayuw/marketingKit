@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.BizTrackingTemplateNodeMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.analytics.infrastructure.db.po.BizTrackingTemplateNode">
+        <id column="id" property="id"/>
+        <result column="template_id" property="templateId"/>
+        <result column="node_code" property="nodeCode"/>
+        <result column="node_type" property="nodeType"/>
+        <result column="node_name" property="nodeName"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, template_id, node_code, node_type, node_name, create_time, update_time
+    </sql>
+
+    <select id="selectByTemplateId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM biz_tracking_template_node
+        WHERE template_id = #{templateId}
+        ORDER BY id ASC
+    </select>
+
+</mapper>
