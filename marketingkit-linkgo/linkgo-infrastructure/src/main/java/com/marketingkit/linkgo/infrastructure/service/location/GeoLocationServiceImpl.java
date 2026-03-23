@@ -1,5 +1,6 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.google.common.annotations.VisibleForTesting;
@@ -94,6 +95,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     //LLM config
     private static final String AGENT_URL = "https://www.cybotstar.cn/openapi/v1/conversation/dialog/";
+    private static final String AGENT_SEGMENT_URL = "https://www.cybotstar.cn/openapi/v1/conversation/segment/create/";
     private static final String AGENT_TOKEN_SEASIDE = "MTc2MTAzNzYzMDIxMQpNc0tjUmNlTGIyajVQWVdkL2FRRjl4RVRMWnM9";
     private static final String AGENT_KEY_SEASIDE = "dnYzF9Bv0K2yeIngA3gdF4qO1EU%3D";
 
@@ -104,6 +106,11 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final int RETRY_MIN_DELAY_MS = 1000;
     private static final int RETRY_MAX_DELAY_MS = 3000;
     private static final Random random = new Random();
+
+    /** segmentCode valid for the current day, fetched once per day */
+    private volatile String dailySegmentCode;
+    /** The date for which the segmentCode is valid */
+    private volatile LocalDate dailySegmentCodeDate;
 
     @PostConstruct
     public void initIp2RegionSearcher() {
@@ -417,10 +424,17 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 boolean success = false;
 
                 if (internationalConfig != null && !internationalConfig.isOpenType()) {
+
+                    String segmentCode = getOrRefreshDailySegmentCode();
+                    logger.warn("segmentCode create date:{}, segmentCode:{}", dailySegmentCodeDate, segmentCode);
+
                     JSONObject json = new JSONObject();
                     json.put("cybertron-robot-token", agentToken);
                     json.put("username", llmUserName);
                     json.put("question", ip);
+                    if (StringUtils.isNotBlank(segmentCode)) {
+                        json.put("segment_code", segmentCode);
+                    }
 
                     Header[] headers = new Header[]{
                             new BasicHeader("Content-Type", "application/json"),
@@ -612,6 +626,52 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 case 3 -> getAttributionFromIpByLLM(apiCode, shortCode, ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE);
                 default -> null;
             };
+        }
+    }
+
+    /**
+     * Returns the segmentCode valid for the current day. Fetched once per day; subsequent requests reuse the cached value.
+     */
+    private String getOrRefreshDailySegmentCode() {
+        LocalDate today = LocalDate.now();
+        if (dailySegmentCode != null && today.equals(dailySegmentCodeDate)) {
+            return dailySegmentCode;
+        }
+        synchronized (this) {
+            if (dailySegmentCode == null || !today.equals(dailySegmentCodeDate)) {
+                dailySegmentCode = createSegmentCode();
+                dailySegmentCodeDate = today;
+            }
+            return dailySegmentCode;
+        }
+    }
+
+    public String createSegmentCode() {
+        try {
+            com.alibaba.fastjson.JSONObject json = new com.alibaba.fastjson.JSONObject();
+            json.put("username", llmUserName);
+
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type", "application/json"),
+                    new BasicHeader("cybertron-robot-token", AGENT_TOKEN_INNER),
+                    new BasicHeader("cybertron-robot-key", AGENT_KEY_INNER),
+                    new BasicHeader("username", llmUserName)
+            };
+            HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(
+                    json, AGENT_SEGMENT_URL, false, "application/json;charset=UTF-8"
+                    , headers);
+            String httpcode = map.get("httpcode");
+            if (StringUtils.isNotBlank(httpcode) && "200".equals(httpcode)) {
+                com.alibaba.fastjson.JSONObject jsonResult = JSON.parseObject(map.get("content"));
+                if (ServiceResultEnum.SUCCESS.getCode().equals(jsonResult.getString("code"))) {
+                    com.alibaba.fastjson.JSONObject data = jsonResult.getJSONObject("data");
+                    return data.getString("segment_code");
+                }
+            }
+            return "";
+        } catch (Exception e) {
+            logger.error("create segment error", e);
+            return "";
         }
     }
 
