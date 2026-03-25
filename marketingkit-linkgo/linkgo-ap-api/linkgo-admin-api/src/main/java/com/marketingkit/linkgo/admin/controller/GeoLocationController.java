@@ -45,21 +45,9 @@ public class GeoLocationController {
     @PostMapping("/geo_location")
     @Operation(summary = "Get GeoLocation By IPS", description = "Get GeoLocation By IPS")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
-    public Result getGeoLocationByIps(@Parameter(name = "ip", required = true) String ip) {
+    public Result getGeoLocationByIps(@Parameter(name = "ip", required = true) String ip, @Parameter(name = "type") String type) {
         try {
-            return new Result().setDate(geoLocationService.getLocationByIpsTest(ip)).success();
-        } catch (Exception e) {
-            throw new BusinessException(e.getMessage());
-        }
-    }
-
-    @VisibleForTesting
-    @PostMapping("/geo_location_priority")
-    @Operation(summary = "Get GeoLocation By IPS Priority", description = "Get GeoLocation By IPS")
-    @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
-    public Result getGeoLocationByIpsPriority(@Parameter(name = "ip", required = true) String ip) {
-        try {
-            return new Result().setDate(geoLocationService.getLocationByIps("test", "test", ip)).success();
+            return new Result().setDate(geoLocationService.getLocationByIpsTest(ip, type)).success();
         } catch (Exception e) {
             throw new BusinessException(e.getMessage());
         }

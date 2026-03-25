@@ -15,7 +15,7 @@ public interface GeoLocationService {
 
     Map<String, GeoAttribution> getLocationByIps(String apiCode, String shortCode, String ip);
 
-    Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip);
+    Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip, String type);
 
     Map<String, Object> getIpInfoQueryStatus();
 

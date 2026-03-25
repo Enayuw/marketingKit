@@ -549,23 +549,45 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     @VisibleForTesting
     @Override
-    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip) {
+    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip, String type) {
 
         Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
         Map<String, GeoAttribution> map = new HashMap<>();
         if ("0.0.0.0".equals(ip)) {
             map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
         } else {
-            map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
-            map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
-            map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
-            if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
-            } else {
-                map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+            switch (type){
+                case "IP2Region":
+                    map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
+                    break;
+                case "GeoIp":
+                    map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
+                    break;
+                case "IpInfo":
+                    map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
+                    break;
+                case "LLM":
+                    if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                        map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
+                    } else {
+                        map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+                    }
+                    break;
+                case "All":
+                    map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
+                    map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
+                    map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
+                    if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                        map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
+                    } else {
+                        map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+                    }
+                    break;
+                default:
+                    GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority("test", "test", ip);
+                    map.put("finalResult", locationByIpWithPriority);
+                    break;
             }
-            GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority("test", "test", ip);
-            map.put("finalResult", locationByIpWithPriority);
         }
         result.put(ip, map);
 
