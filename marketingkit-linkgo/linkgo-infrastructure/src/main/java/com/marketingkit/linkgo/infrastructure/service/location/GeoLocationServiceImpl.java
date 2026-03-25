@@ -34,9 +34,11 @@ import java.io.*;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -105,12 +107,10 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final int MAX_RETRIES = 2;
     private static final int RETRY_MIN_DELAY_MS = 1000;
     private static final int RETRY_MAX_DELAY_MS = 3000;
+    private static final long SEGMENT_CODE_LOCK_EXPIRE_MS = 10_000L;
+    private static final int SEGMENT_CODE_WAIT_RETRY_TIMES = 20;
+    private static final long SEGMENT_CODE_WAIT_INTERVAL_MS = 100L;
     private static final Random random = new Random();
-
-    /** segmentCode valid for the current day, fetched once per day */
-    private volatile String dailySegmentCode;
-    /** The date for which the segmentCode is valid */
-    private volatile LocalDate dailySegmentCodeDate;
 
     @PostConstruct
     public void initIp2RegionSearcher() {
@@ -263,6 +263,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         LocalDate today = LocalDate.now();
         LocalDate firstDayOfNextMonth = today.withDayOfMonth(1).plusMonths(1);
         return (int) ChronoUnit.SECONDS.between(today.atStartOfDay(), firstDayOfNextMonth.atStartOfDay());
+    }
+
+    private int getSecondsUntilTomorrow() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime tomorrowStart = LocalDate.now().plusDays(1).atStartOfDay();
+        return (int) Math.max(1, ChronoUnit.SECONDS.between(now, tomorrowStart));
     }
 
     private boolean checkAndHandleIpInfoRateLimit(String content) {
@@ -426,7 +432,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 if (internationalConfig != null && !internationalConfig.isOpenType()) {
 
                     String segmentCode = getOrRefreshDailySegmentCode();
-                    logger.warn("segmentCode create date:{}, segmentCode:{}", dailySegmentCodeDate, segmentCode);
+                    logger.warn("segmentCode create date:{}, segmentCode:{}", LocalDate.now(), segmentCode);
 
                     JSONObject json = new JSONObject();
                     json.put("cybertron-robot-token", agentToken);
@@ -633,16 +639,70 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * Returns the segmentCode valid for the current day. Fetched once per day; subsequent requests reuse the cached value.
      */
     private String getOrRefreshDailySegmentCode() {
-        LocalDate today = LocalDate.now();
-        if (dailySegmentCode != null && today.equals(dailySegmentCodeDate)) {
-            return dailySegmentCode;
+        String cachedSegmentCode = getDailySegmentCodeFromRedis();
+        if (StringUtils.isNotBlank(cachedSegmentCode)) {
+            return cachedSegmentCode;
         }
-        synchronized (this) {
-            if (dailySegmentCode == null || !today.equals(dailySegmentCodeDate)) {
-                dailySegmentCode = createSegmentCode();
-                dailySegmentCodeDate = today;
+
+        String lockRequestId = UUID.randomUUID().toString();
+        boolean lockAcquired = false;
+        try {
+            lockAcquired = redisClient.lock(
+                    RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE_LOCK,
+                    lockRequestId,
+                    SEGMENT_CODE_LOCK_EXPIRE_MS
+            );
+            if (lockAcquired) {
+                cachedSegmentCode = getDailySegmentCodeFromRedis();
+                if (StringUtils.isNotBlank(cachedSegmentCode)) {
+                    return cachedSegmentCode;
+                }
+
+                String newSegmentCode = createSegmentCode();
+                if (StringUtils.isBlank(newSegmentCode)) {
+                    return "";
+                }
+
+                int ttlSeconds = getSecondsUntilTomorrow();
+                redisClient.setex(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE, newSegmentCode, ttlSeconds);
+                logger.warn("Created new daily segmentCode and cached in redis, ttl={}s", ttlSeconds);
+                return newSegmentCode;
             }
-            return dailySegmentCode;
+        } catch (Exception e) {
+            logger.error("Failed to refresh daily segmentCode with distributed lock", e);
+        } finally {
+            if (lockAcquired) {
+                try {
+                    redisClient.unlock(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE_LOCK, lockRequestId);
+                } catch (Exception e) {
+                    logger.warn("Failed to release segmentCode lock, requestId={}", lockRequestId, e);
+                }
+            }
+        }
+
+        for (int i = 0; i < SEGMENT_CODE_WAIT_RETRY_TIMES; i++) {
+            try {
+                TimeUnit.MILLISECONDS.sleep(SEGMENT_CODE_WAIT_INTERVAL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            cachedSegmentCode = getDailySegmentCodeFromRedis();
+            if (StringUtils.isNotBlank(cachedSegmentCode)) {
+                return cachedSegmentCode;
+            }
+        }
+
+        logger.warn("Failed to acquire segmentCode lock or wait timeout, return empty segmentCode");
+        return "";
+    }
+
+    private String getDailySegmentCodeFromRedis() {
+        try {
+            return redisClient.get(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE);
+        } catch (Exception e) {
+            logger.error("Failed to read daily segmentCode from redis", e);
+            return "";
         }
     }
 
