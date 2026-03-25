@@ -27,11 +27,27 @@ api:
   marketingInnerApi:
     baseUrl: http://marketing-inner-api
     getAreaPhoneConfigByApiCode: ${api.marketingInnerApi.baseUrl}/area/getAreaPhoneConfigByApiCode
-  marketingCheck:
-    baseUrl: http://marketing-check
-    getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
-    getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetailNew
-    getGeoNamesDetail: ${api.marketingCheck.baseUrl}/ipInfo/getGeoNamesDetail
+  ipInfo:
+    url: https://ipinfo.io/
+    urlEnd: /json?token=
+    token: 2e137ebab2c1c7
+  llm:
+    inner:
+      baseUrl: https://www.cybotstar.cn/openapi/v1/conversation
+      dialogUrl: ${api.llm.inner.baseUrl}/dialog/
+      segmentUrl: ${api.llm.inner.baseUrl}/segment/create/
+      agentKey: 1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D
+      agentToken: MTc2MTU2NjIyNzIzOQpXbHRLa3NLdk52TEpTNmU1VlpIUFZQR29DZms9
+      username: hang.zhou@brgroup.com
+    open:
+      baseUrl: https://agents.dyna.ai/openapi/v1/conversation
+      dialogUrl: ${api.llm.open.baseUrl}/dialog/
+      segmentUrl: ${api.llm.open.baseUrl}/segment/create/
+      agentKey: jpVkelZ%2B5maDbLJJ%2BsQykmc4Eko%3D
+      agentToken: MTc2NTE3NzA4Njc4NQpqRFY5ZkVuQWpaeWlLVkN3eGVmZ1FnZklRWms9
+      username: paul.walker@dyna.ai
+  geonames:
+    username: henry.zhou
 
 mybatis-plus:
   mapper-locations: classpath*:/mapper/**/*.xml
@@ -109,10 +125,6 @@ otherConfig:
     proxy_password: t0jI8xLw
     proxy_host_zw: 192.168.22.169
     isProxy: true
-  llm:
-    user_name: hang.zhou@brgroup.com
-  geoNames:
-    user_name: henry.zhou
   location:
     db:
       path: /opt/data1/inloan/download/marketing/location/db

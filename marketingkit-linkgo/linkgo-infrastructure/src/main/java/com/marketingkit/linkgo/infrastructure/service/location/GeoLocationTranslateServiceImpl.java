@@ -56,6 +56,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
 
     private static final String GEONAMES_API_BASE_URL = "http://api.geonames.org/searchJSON";
     private static final int CACHE_TTL_SECONDS = 24 * 60 * 60;
+    private static final int MAX_SEARCH_ROWS = 100;
 
     /**
      * Feature type scoring weights
@@ -69,14 +70,11 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
 
     private static final Pattern TWO_CHAR_COUNTRY_CODE_PATTERN = Pattern.compile("^[A-Za-z]{2}$");
 
-    @Value("${otherConfig.geoNames.user_name:00}")
+    @Value("${api.geonames.username:00}")
     private String geoUsername;
 
     @Value("${otherConfig.proxy.isProxy:false}")
     private Boolean isProxy;
-
-    @Value("${api.marketingCheck.getGeoNamesDetail:/ipInfo/getGeoNamesDetail}")
-    private String getGeoNamesDetail;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -195,26 +193,13 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
                                                  String country, String region) {
         String searchUrl = buildSearchUrl(normalizedLocation, locationType);
         JSONObject data = new JSONObject();
-        if (internationalConfig != null && !internationalConfig.isOpenType()) {
-            Map<String, String> resultMap = httpProxyClient.get(searchUrl, isProxy, null);
-            log.warn("inner geonames result: {}", JSON.toJSONString(resultMap));
-            if ("200".equals(resultMap.get("httpcode"))) {
-                String content = resultMap.get("content");
-                data = JSON.parseObject(content);
-            }
-        } else {
-            GeoNamesRequestDTO params = new GeoNamesRequestDTO();
-            params.setUrl(searchUrl);
-            HashMap<String, String> map = httpProxyClient.sendByCode(params, getGeoNamesDetail, false,
-                    MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-            log.warn("open geonames result: {}", JSON.toJSONString(map));
-            if ("200".equals(map.get("httpcode"))) {
-                String content = map.get("content");
-                JSONObject jsonObject = JSON.parseObject(content);
-                if ("000000".equals(jsonObject.get("code"))) {
-                    data = jsonObject.getJSONObject("data");
-                }
-            }
+
+        Boolean proxy = (internationalConfig != null && !internationalConfig.isOpenType()) && isProxy;
+        Map<String, String> resultMap = httpProxyClient.get(searchUrl, proxy, null);
+        log.warn("inner geonames result: {}", JSON.toJSONString(resultMap));
+        if ("200".equals(resultMap.get("httpcode"))) {
+            String content = resultMap.get("content");
+            data = JSON.parseObject(content);
         }
 
         if (data.isEmpty()) {
@@ -250,6 +235,7 @@ public class GeoLocationTranslateServiceImpl implements GeoLocationTranslateServ
     private String buildSearchUrl(String location, LocationType locationType) {
         StringBuilder url = new StringBuilder(GEONAMES_API_BASE_URL)
                 .append("?q=").append(URLEncoder.encode(location, StandardCharsets.UTF_8))
+                .append("&maxRows=").append(MAX_SEARCH_ROWS)
                 .append("&username=").append(geoUsername)
                 .append("&lang=zh")
                 .append("&style=FULL");
