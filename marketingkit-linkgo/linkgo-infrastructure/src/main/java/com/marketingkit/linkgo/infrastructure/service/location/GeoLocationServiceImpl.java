@@ -658,7 +658,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     new BasicHeader("username", llmUserName)
             };
             HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(
-                    json, AGENT_SEGMENT_URL, false, "application/json;charset=UTF-8"
+                    json, AGENT_SEGMENT_URL, isProxy, "application/json;charset=UTF-8"
                     , headers);
             String httpcode = map.get("httpcode");
             if (StringUtils.isNotBlank(httpcode) && "200".equals(httpcode)) {
