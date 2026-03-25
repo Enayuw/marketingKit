@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.marketingkit.analytics.infrastructure.db.mapper.BizTrackingLinkMapper">
+
+    <resultMap id="BaseResultMap" type="com.marketingkit.analytics.infrastructure.db.po.BizTrackingLink">
+        <id column="id" property="id"/>
+        <result column="link_code" property="linkCode"/>
+        <result column="link_name" property="linkName"/>
+        <result column="biz_scene" property="bizScene"/>
+        <result column="description" property="description"/>
+        <result column="status" property="status"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="graph_json" property="graphJson"/>
+        <result column="api_code" property="apiCode"/>
+        <result column="template_id" property="templateId"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="match_time" property="matchTime"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, link_code, link_name, biz_scene, description, status, created_time, updated_time,
+        graph_json, api_code, template_id, source_type, match_time
+    </sql>
+
+    <select id="selectByApiCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM biz_tracking_link
+        WHERE api_code = #{apiCode}
+          AND status = 1
+        ORDER BY id ASC
+    </select>
+
+    <select id="checkLinkExists" resultType="java.lang.Integer">
+        SELECT COUNT(1)
+        FROM biz_tracking_link
+        WHERE api_code = #{apiCode}
+          AND template_id = #{templateId}
+          AND status = 1
+    </select>
+
+</mapper>

@@ -19,6 +19,7 @@ import com.marketingkit.linkgo.infrastructure.util.GetUserIpUtil;
 import com.marketingkit.linkgo.app.linkdomain.LinkGoService;
 import com.marketingkit.linkgo.domain.common.enums.AbnormalAccessTypeEnum;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -81,6 +82,11 @@ public class LinkGoServiceImpl implements LinkGoService {
 
         String targetUrl = linkRuleDomainService.getSourceUrlByLongUrlType(rule.getSourceUrl(), rule.getParamRule(),
                 jsonParams, rule.getLongUrlType());
+
+        if(StringUtils.isEmpty(targetUrl)){
+            throw new BusinessException(String.format("Required parameters are missing", rule.getParamRule()));
+        }
+
         return linkGoDoMainService.createShortLink(apiCode, rule, jsonParams, linkRuleCode, targetUrl);
     }
 

@@ -6,7 +6,7 @@ import java.util.List;
 
 @Data
 public class ParamMappingRule {
-    private List<MappingItem> mapping;
+    private List<MappingItem> mapper;
 
     @Data
     public static class MappingItem {

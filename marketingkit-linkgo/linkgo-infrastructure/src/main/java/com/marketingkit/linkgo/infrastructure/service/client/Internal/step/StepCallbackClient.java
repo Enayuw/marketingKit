@@ -9,6 +9,7 @@ import com.marketingkit.linkgo.domain.linkrule.vo.CustomerInterfaceConfigVO;
 import com.marketingkit.linkgo.infrastructure.db.mapper.InterfaceCallLogMapper;
 import com.marketingkit.linkgo.infrastructure.db.po.InterfaceCallLogPO;
 import com.marketingkit.linkgo.infrastructure.service.client.HttpClientUtil;
+import com.marketingkit.linkgo.infrastructure.service.http.HttpProxyClient;
 import jodd.util.StringUtil;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -33,6 +34,9 @@ public class StepCallbackClient {
 
     @Resource
     private HttpClientUtil httpClientUtil;
+
+    @Resource
+    private HttpProxyClient httpProxyClient;
 
     @Resource
     private InterfaceCallLogMapper interfaceCallLogMapper;
@@ -79,8 +83,20 @@ public class StepCallbackClient {
                 }
                 String requestParam = callbackLog.getRequestParam();
                 long callStartTime = System.currentTimeMillis();
-                // Normal callback execution
-                HashMap<String, String> resMap = httpClientUtil.sendPostRequest(requestParam, callbackUrl);
+                
+                // Normal callback execution - choose client based on isProxy configuration
+                HashMap<String, String> resMap;
+                Integer isProxy = config.getIsProxy();
+                if (isProxy != null && isProxy == 1) {
+                    // Use proxy client
+                    log.info(TITLE + "Using proxy client for callback, reqId={}, url={}", callbackLog.getReqId(), callbackUrl);
+                    resMap = httpProxyClient.sendPostRequestWithProxy(requestParam, callbackUrl, true);
+                } else {
+                    // Use normal client without proxy
+                    log.info(TITLE + "Using normal client for callback, reqId={}, url={}", callbackLog.getReqId(), callbackUrl);
+                    resMap = httpClientUtil.sendPostRequest(requestParam, callbackUrl);
+                }
+                
                 long duration = System.currentTimeMillis() - callStartTime;
                 httpCode = resMap.get("httpcode");
                 content = resMap.get("content");
