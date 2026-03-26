@@ -65,11 +65,20 @@ api:
   marketingInnerApi:
     baseUrl: http://marketing-inner-api-sg
     getAreaPhoneConfigByApiCode: ${api.marketingInnerApi.baseUrl}/area/getAreaPhoneConfigByApiCode
-  marketingCheck:
-    baseUrl: http://marketing-check-sg
-    getIpInfoDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpInfoDetail
-    getIpAgentDetail: ${api.marketingCheck.baseUrl}/ipInfo/getIpAgentDetailNew
-    getGeoNamesDetail: ${api.marketingCheck.baseUrl}/ipInfo/getGeoNamesDetail
+  ipInfo:
+    url: https://ipinfo.io/
+    urlEnd: /json?token=
+    token: 2e137ebab2c1c7
+  llm:
+    open:
+      baseUrl: https://agents.dyna.ai/openapi/v1/conversation
+      dialogUrl: ${api.llm.open.baseUrl}/dialog/
+      segmentUrl: ${api.llm.open.baseUrl}/segment/create/
+      agentKey: jpVkelZ%2B5maDbLJJ%2BsQykmc4Eko%3D
+      agentToken: MTc2NTE3NzA4Njc4NQpqRFY5ZkVuQWpaeWlLVkN3eGVmZ1FnZklRWms9
+      username: paul.walker@dyna.ai
+  geonames:
+    username: henry.zhou
 
 rocketmq:
   # Multiple NameServer, host:port;host:port, RocketMQProperties
@@ -120,8 +129,6 @@ shortLinkCode:
   codeLengthCustomizeList: ${SHORT_LINK_CODE_LENGTH_CUSTOMIZE:4,10}
 
 otherConfig:
-  geoNames:
-    user_name: henry.zhou
   location:
     db:
       path: /opt/data/inloan/download/marketing/location/db

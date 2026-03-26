@@ -1,5 +1,6 @@
 package com.marketingkit.linkgo.infrastructure.service.location;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson2.JSONArray;
 import com.alibaba.fastjson2.JSONObject;
 import com.google.common.annotations.VisibleForTesting;
@@ -7,7 +8,6 @@ import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
-import com.marketingkit.linkgo.domain.location.dto.GeoRequestDTO;
 import com.marketingkit.linkgo.domain.location.enums.LocationType;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
@@ -33,9 +33,11 @@ import java.io.*;
 import java.net.Inet4Address;
 import java.net.InetAddress;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.Objects;
+import java.util.concurrent.TimeUnit;
 
 import org.apache.commons.lang3.StringUtils;
 
@@ -60,14 +62,47 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     @Resource
     private RedisClient redisClient;
 
-    @Value("${api.marketingCheck.getIpInfoDetail:/ipInfo/getIpInfoDetail}")
-    private String getIpInfoDetail;
+    //ipInfo config
+    @Value("${api.ipInfo.url:00}")
+    private String ipInfoUrl;
 
-    @Value("${api.marketingCheck.getIpAgentDetail:/ipInfo/getIpAgentDetailNew}")
-    private String getIpAgentDetail;
+    @Value("${api.ipInfo.urlEnd:00}")
+    private String ipInfoUrlEnd;
 
-    @Value("${otherConfig.llm.user_name:00}")
-    private String llmUserName;
+    @Value("${api.ipInfo.token:00}")
+    private String ipInfoToken;
+
+    //inner llm config
+    @Value("${api.llm.inner.dialogUrl:00}")
+    private String innerDialogUrl;
+
+    @Value("${api.llm.inner.segmentUrl:00}")
+    private String innerSegmentUrl;
+
+    @Value("${api.llm.inner.agentKey:00}")
+    private String innerAgentKey;
+
+    @Value("${api.llm.inner.agentToken:00}")
+    private String innerAgentToken;
+
+    @Value("${api.llm.inner.username:00}")
+    private String innerAgentUsername;
+
+    //open llm config
+    @Value("${api.llm.open.dialogUrl:00}")
+    private String openDialogUrl;
+
+    @Value("${api.llm.open.segmentUrl:00}")
+    private String openSegmentUrl;
+
+    @Value("${api.llm.open.agentKey:00}")
+    private String openAgentKey;
+
+    @Value("${api.llm.open.agentToken:00}")
+    private String openAgentToken;
+
+    @Value("${api.llm.open.username:00}")
+    private String openAgentUsername;
 
     @Value("${otherConfig.location.db.path:/opt/data1/inloan/download/marketing/location/db}")
     private String locationDbPath;
@@ -77,10 +112,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     @Value("${geo.location.enabled:false}")
     private Boolean geoLocationEnabled;
-
-    //ipInfo config
-    private static final String TOKEN = "2e137ebab2c1c7";
-    private static final String API_URL = "https://ipinfo.io/";
 
     //ip2Region config
     private static final String REGION_DB_FILE_IPV4 = "ip2region_v4.xdb";
@@ -92,17 +123,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     private static final String GEO_DB_FILE = "GeoLite2-City.mmdb";
     private DatabaseReader reader;
 
-    //LLM config
-    private static final String AGENT_URL = "https://www.cybotstar.cn/openapi/v1/conversation/dialog/";
-    private static final String AGENT_TOKEN_SEASIDE = "MTc2MTAzNzYzMDIxMQpNc0tjUmNlTGIyajVQWVdkL2FRRjl4RVRMWnM9";
-    private static final String AGENT_KEY_SEASIDE = "dnYzF9Bv0K2yeIngA3gdF4qO1EU%3D";
-
-    private static final String AGENT_TOKEN_INNER = "MTc2MTU2NjIyNzIzOQpXbHRLa3NLdk52TEpTNmU1VlpIUFZQR29DZms9";
-    private static final String AGENT_KEY_INNER = "1%2F9gZZMUm9iucWP%2BJqTiZFX2sgw%3D";
-
     private static final int MAX_RETRIES = 2;
     private static final int RETRY_MIN_DELAY_MS = 1000;
     private static final int RETRY_MAX_DELAY_MS = 3000;
+    private static final long SEGMENT_CODE_LOCK_EXPIRE_MS = 10_000L;
+    private static final int SEGMENT_CODE_WAIT_RETRY_TIMES = 20;
+    private static final long SEGMENT_CODE_WAIT_INTERVAL_MS = 100L;
     private static final Random random = new Random();
 
     @PostConstruct
@@ -141,8 +167,6 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      */
     private GeoAttribution buildGeoAttribution(String originalCountry, String originalRegion, String originalCity) {
         GeoAttribution geoAttribution = new GeoAttribution();
-
-        // Store original values
         geoAttribution.setOriginalCountry(originalCountry);
         geoAttribution.setOriginalRegion(originalRegion);
         geoAttribution.setOriginalCity(originalCity);
@@ -194,7 +218,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             String originalCountry = (parts.length > 0 && !Objects.equals(parts[0], "0")) ? parts[0] : "";
             String originalRegion = (parts.length > 1 && !Objects.equals(parts[1], "0")) ? parts[1] : "";
             String originalCity = (parts.length > 2 && !Objects.equals(parts[2], "0")) ? parts[2] : "";
-            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{},originalCity:{}",
+            logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                     apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
             return buildGeoAttribution(originalCountry, originalRegion, originalCity);
         } catch (Exception e) {
@@ -260,6 +284,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         return (int) ChronoUnit.SECONDS.between(today.atStartOfDay(), firstDayOfNextMonth.atStartOfDay());
     }
 
+    private int getSecondsUntilTomorrow() {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime tomorrowStart = LocalDate.now().plusDays(1).atStartOfDay();
+        return (int) Math.max(1, ChronoUnit.SECONDS.between(now, tomorrowStart));
+    }
+
     private boolean checkAndHandleIpInfoRateLimit(String content) {
         if (content != null && content.contains("Rate limit exceeded")) {
             disableIpInfoQuery();
@@ -288,43 +318,27 @@ public class GeoLocationServiceImpl implements GeoLocationService {
         }
 
         GeoAttribution geoAttribution = new GeoAttribution();
-        String url = API_URL + ip + "/json?token=" + TOKEN;
+        String url = ipInfoUrl + ip + ipInfoUrlEnd + ipInfoToken;
 
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
             try {
                 JSONObject body = new JSONObject();
                 boolean success = false;
+                HashMap<String, String> map;
 
-                if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                    HashMap<String, String> map = httpProxyClient.get(url, isProxy, null);
-                    logger.warn("inner ipInfo: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}",
-                            apiCode, shortCode, ip, map.toString(), attempt);
-                    if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
-                        return new GeoAttribution();
-                    }
-                    if ("200".equals(map.get("httpcode"))) {
-                        String content = map.get("content");
-                        body = JSONObject.parseObject(content);
-                        success = true;
-                    }
-                } else {
-                    GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
-                    geoRequestDTO.setIp(ip);
-                    HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpInfoDetail,
-                            false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                    logger.warn("open ipInfo: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}",
-                            apiCode, shortCode, ip, map.toString(), attempt);
-                    if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
-                        return new GeoAttribution();
-                    }
-                    if ("200".equals(map.get("httpcode"))) {
-                        String content = map.get("content");
-                        JSONObject jsonObject = JSONObject.parseObject(content);
-                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                            body = jsonObject.getJSONObject("data");
-                            success = true;
-                        }
-                    }
+                Boolean proxy = (internationalConfig != null && !internationalConfig.isOpenType()) && isProxy;
+
+                map = httpProxyClient.get(url, proxy, null);
+                logger.warn("inner ipInfo: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}",
+                        apiCode, shortCode, ip, map.toString(), attempt);
+
+                if (checkAndHandleIpInfoRateLimit(map.get("content"))) {
+                    return new GeoAttribution();
+                }
+                if ("200".equals(map.get("httpcode"))) {
+                    String content = map.get("content");
+                    body = JSONObject.parseObject(content);
+                    success = true;
                 }
 
                 if (!success && attempt < MAX_RETRIES) {
@@ -410,7 +424,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param ip single ip address
      * @return location info
      */
-    public GeoAttribution getAttributionFromIpByLLM(String apiCode, String shortCode, String ip, String agentToken, String agentKey) {
+    public GeoAttribution getAttributionFromIpByLLM(String apiCode, String shortCode, String ip) {
         GeoAttribution geoAttribution = new GeoAttribution();
 
         for (int attempt = 0; attempt <= MAX_RETRIES; attempt++) {
@@ -418,39 +432,50 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 JSONObject body = new JSONObject();
                 boolean success = false;
 
-                if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                    JSONObject json = new JSONObject();
-                    json.put("cybertron-robot-token", agentToken);
-                    json.put("username", llmUserName);
-                    json.put("question", ip);
+                String dialogUrl = "";
+                String segmentUrl = "";
+                String agentKey = "";
+                String agentToken = "";
+                String agentUsername = "";
+                Boolean proxy = (internationalConfig != null && !internationalConfig.isOpenType()) && isProxy;
 
-                    Header[] headers = new Header[]{
-                            new BasicHeader("Content-Type", "application/json"),
-                            new BasicHeader("cybertron-robot-key", agentKey)
-                    };
-                    HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, AGENT_URL,
-                            isProxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
-                    logger.warn("inner LLM: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
-                    if ("200".equals(map.get("httpcode"))) {
-                        JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
-                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                            body = parseLlmDataField(jsonObject);
-                            success = true;
-                        }
-                    }
+                if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                    dialogUrl = innerDialogUrl;
+                    segmentUrl = innerSegmentUrl;
+                    agentKey = innerAgentKey;
+                    agentToken = innerAgentToken;
+                    agentUsername = innerAgentUsername;
                 } else {
-                    GeoRequestDTO geoRequestDTO = new GeoRequestDTO();
-                    geoRequestDTO.setIp(ip);
-                    HashMap<String, String> map = httpProxyClient.sendByCode(geoRequestDTO, getIpAgentDetail,
-                            false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
-                    logger.warn("open LLM: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
-                    if ("200".equals(map.get("httpcode"))) {
-                        String content = map.get("content");
-                        JSONObject jsonObject = JSONObject.parseObject(content);
-                        if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
-                            body = parseLlmDataField(jsonObject);
-                            success = true;
-                        }
+                    dialogUrl = openDialogUrl;
+                    segmentUrl = openSegmentUrl;
+                    agentKey = openAgentKey;
+                    agentToken = openAgentToken;
+                    agentUsername = openAgentUsername;
+                }
+
+                String segmentCode = getOrRefreshDailySegmentCode(segmentUrl, agentKey, agentToken, agentUsername);
+                logger.warn("segmentCode create date:{}, segmentCode:{}", LocalDate.now(), segmentCode);
+
+                JSONObject json = new JSONObject();
+                json.put("cybertron-robot-token", agentToken);
+                json.put("username", agentUsername);
+                json.put("question", ip);
+                if (StringUtils.isNotBlank(segmentCode)) {
+                    json.put("segment_code", segmentCode);
+                }
+
+                Header[] headers = new Header[]{
+                        new BasicHeader("Content-Type", "application/json"),
+                        new BasicHeader("cybertron-robot-key", agentKey)
+                };
+                HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(json, dialogUrl,
+                        proxy, MediaType.APPLICATION_JSON_UTF8_VALUE, headers);
+                logger.warn("inner LLM: apiCode:{}, shortCode:{}, ip:{}, result:{}, attempt:{}", apiCode, shortCode, ip, map.toString(), attempt);
+                if ("200".equals(map.get("httpcode"))) {
+                    JSONObject jsonObject = JSONObject.parseObject(map.get("content"));
+                    if (ServiceResultEnum.SUCCESS.getCode().equals(jsonObject.getString("code"))) {
+                        body = parseLlmDataField(jsonObject);
+                        success = true;
                     }
                 }
 
@@ -531,23 +556,48 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
     @VisibleForTesting
     @Override
-    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip) {
+    public Map<String, Map<String, GeoAttribution>> getLocationByIpsTest(String ip, String types) {
 
         Map<String, Map<String, GeoAttribution>> result = new HashMap<>();
         Map<String, GeoAttribution> map = new HashMap<>();
         if ("0.0.0.0".equals(ip)) {
             map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
         } else {
-            map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
-            map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
-            map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
-            if (internationalConfig != null && !internationalConfig.isOpenType()) {
-                map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER));
-            } else {
-                map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE));
+            List<String> typesList = Arrays.asList(types.split(","));
+            for (String type : typesList) {
+                switch (type) {
+                    case "IP2Region":
+                        map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
+                        break;
+                    case "GeoIp":
+                        map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
+                        break;
+                    case "IpInfo":
+                        map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
+                        break;
+                    case "LLM":
+                        if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                            map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip));
+                        } else {
+                            map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip));
+                        }
+                        break;
+                    case "All":
+                        map.put("IP2Region", getAttributionFromIpByIp2Region("test", "test", ip));
+                        map.put("GeoIp", getAttributionFromIpByGeoIp("test", "test", ip));
+                        map.put("IpInfo", getAttributionFromIpByIpInfo("test", "test", ip));
+                        if (internationalConfig != null && !internationalConfig.isOpenType()) {
+                            map.put("INNER LLM", getAttributionFromIpByLLM("test", "test", ip));
+                        } else {
+                            map.put("OPEN LLM", getAttributionFromIpByLLM("test", "test", ip));
+                        }
+                        break;
+                    default:
+                        GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority("test", "test", ip);
+                        map.put("finalResult", locationByIpWithPriority);
+                        break;
+                }
             }
-            GeoAttribution locationByIpWithPriority = getLocationByIpWithPriority("test", "test", ip);
-            map.put("finalResult", locationByIpWithPriority);
         }
         result.put(ip, map);
 
@@ -557,85 +607,41 @@ public class GeoLocationServiceImpl implements GeoLocationService {
 
 
     /**
-     * Get location for single IP with priority-based querying and intelligent field completion
+     * Get location for single IP with priority-based querying
      * <p>
      * Logic:
      * 1. Query each data source in priority order
-     * 2. If the first priority has all complete fields, return directly
-     * 3. If there are empty fields, continue to query the next priority
-     * 4. For each field (country -> region -> city), fill according to the following rules:
-     * - Check if the previous field matches (e.g., check if region matches when filling city, check if country matches when filling region)
-     * - If the previous field matches, use the current priority value to fill the empty field
-     * 5. Repeat until all fields are filled or all data sources have been queried
+     * 2. Use the first source that returns a non-empty country,
+     * taking all its fields (country, region, city) together
+     * 3. No cross-priority field completion — region/city only come from the same source as country
      */
     private GeoAttribution getLocationByIpWithPriority(String apiCode, String shortCode, String ip) {
-        // Define priority order
         List<Integer> priorities;
         if (internationalConfig != null && !internationalConfig.isOpenType()) {
-            // Internal configuration: Ip2Region -> GeoIp -> IpInfo -> LLM
             priorities = Arrays.asList(1, 2, 3, 4);
         } else {
-            // External configuration: GeoIp -> IpInfo -> LLM
             priorities = Arrays.asList(1, 2, 3);
         }
 
-        // Initialize result object
-        GeoAttribution result = new GeoAttribution();
-
-        // Query each priority in order
         for (Integer priority : priorities) {
             try {
-                // Execute query method based on priority
                 GeoAttribution locationData = executeQueryByPriority(apiCode, shortCode, ip, priority);
 
-                if (locationData == null) {
+                if (locationData == null || locationData.getCountryName().isEmpty()) {
                     continue;
                 }
 
-                // Fill country field (highest priority)
-                if (result.getCountryName().isEmpty() && !locationData.getCountryName().isEmpty()) {
-                    result.setCountryInfo(locationData.getCountryInfo());
-                    result.setOriginalCountry(locationData.getOriginalCountry());
-                    logger.warn("IP: {} - Priority {} filled country: {}", ip, priority, locationData.getCountryInfo());
-                }
-
-                // Fill region field (requires country match)
-                if (result.getRegionName().isEmpty() && !result.getCountryName().isEmpty() && !locationData.getRegionName().isEmpty() &&
-                        !locationData.getCountryName().isEmpty() &&
-                        result.getCountryName().equals(locationData.getCountryName())) {
-                    result.setRegionInfo(locationData.getRegionInfo());
-                    result.setOriginalRegion(locationData.getOriginalRegion());
-                    logger.warn("IP: {} - Priority {} filled region: {}", ip, priority, locationData.getRegionInfo());
-                }
-
-
-                // Fill city field (requires both country and region match)
-                if (canFillCityField(result, locationData)) {
-                    result.setCityInfo(locationData.getCityInfo());
-                    result.setOriginalCity(locationData.getOriginalCity());
-                    logger.warn("IP: {} - Priority {} filled city: {}", ip, priority, locationData.getCityInfo());
-                }
-
-
-                // Early return if all fields are filled
-                if (isLocationComplete(result)) {
-                    logger.warn("IP: {} - All fields completed at priority {}", ip, priority);
-                    return result;
-                }
+                logger.warn("IP: {} - Priority {} filled country:{}, region:{}, city:{}",
+                        ip, priority, locationData.getCountryName(), locationData.getRegionName(), locationData.getCityName());
+                return locationData;
 
             } catch (Exception e) {
                 logger.error("Priority {} query failed for IP: {}, error: {}", priority, ip, e.getMessage());
-                // Continue to next priority
             }
         }
 
-        logger.warn("IP: {} - Final result: country={}, region={}, city={}, countryCode={}",
-                ip,
-                result.getCountryName(),
-                result.getRegionName(),
-                result.getCityName(),
-                result.getCountryCode());
-        return result;
+        logger.warn("IP: {} - No country found from any data source", ip);
+        return new GeoAttribution();
     }
 
     /**
@@ -648,7 +654,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 case 1 -> getAttributionFromIpByIp2Region(apiCode, shortCode, ip);
                 case 2 -> getAttributionFromIpByGeoIp(apiCode, shortCode, ip);
                 case 3 -> getAttributionFromIpByIpInfo(apiCode, shortCode, ip);
-                case 4 -> getAttributionFromIpByLLM(apiCode, shortCode, ip, AGENT_TOKEN_INNER, AGENT_KEY_INNER);
+                case 4 -> getAttributionFromIpByLLM(apiCode, shortCode, ip);
                 default -> null;
             };
         } else {
@@ -656,53 +662,111 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             return switch (priority) {
                 case 1 -> getAttributionFromIpByGeoIp(apiCode, shortCode, ip);
                 case 2 -> getAttributionFromIpByIpInfo(apiCode, shortCode, ip);
-                case 3 -> getAttributionFromIpByLLM(apiCode, shortCode, ip, AGENT_TOKEN_SEASIDE, AGENT_KEY_SEASIDE);
+                case 3 -> getAttributionFromIpByLLM(apiCode, shortCode, ip);
                 default -> null;
             };
         }
     }
 
     /**
-     * Check if location data has complete information (country, region, city all have values)
+     * Returns the segmentCode valid for the current day. Fetched once per day;
+     * subsequent requests reuse the cached value.
      */
-    private boolean isLocationComplete(GeoAttribution locationData) {
-        if (locationData == null) {
-            return false;
+    private String getOrRefreshDailySegmentCode(String url, String key, String token, String username) {
+        String cachedSegmentCode = getDailySegmentCodeFromRedis();
+        if (StringUtils.isNotBlank(cachedSegmentCode)) {
+            return cachedSegmentCode;
         }
 
-        return !locationData.getCountryName().isEmpty() &&
-                !locationData.getRegionName().isEmpty() &&
-                !locationData.getCityName().isEmpty();
+        String lockRequestId = UUID.randomUUID().toString();
+        boolean lockAcquired = false;
+        try {
+            lockAcquired = redisClient.lock(
+                    RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE_LOCK,
+                    lockRequestId,
+                    SEGMENT_CODE_LOCK_EXPIRE_MS
+            );
+            if (lockAcquired) {
+                cachedSegmentCode = getDailySegmentCodeFromRedis();
+                if (StringUtils.isNotBlank(cachedSegmentCode)) {
+                    return cachedSegmentCode;
+                }
+
+                String newSegmentCode = createSegmentCode(url, key, token, username);
+                if (StringUtils.isBlank(newSegmentCode)) {
+                    return "";
+                }
+
+                int ttlSeconds = getSecondsUntilTomorrow();
+                redisClient.setex(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE, newSegmentCode, ttlSeconds);
+                logger.warn("Created new daily segmentCode and cached in redis, ttl={}s", ttlSeconds);
+                return newSegmentCode;
+            }
+        } catch (Exception e) {
+            logger.error("Failed to refresh daily segmentCode with distributed lock", e);
+        } finally {
+            if (lockAcquired) {
+                try {
+                    redisClient.unlock(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE_LOCK, lockRequestId);
+                } catch (Exception e) {
+                    logger.warn("Failed to release segmentCode lock, requestId={}", lockRequestId, e);
+                }
+            }
+        }
+
+        for (int i = 0; i < SEGMENT_CODE_WAIT_RETRY_TIMES; i++) {
+            try {
+                TimeUnit.MILLISECONDS.sleep(SEGMENT_CODE_WAIT_INTERVAL_MS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+            cachedSegmentCode = getDailySegmentCodeFromRedis();
+            if (StringUtils.isNotBlank(cachedSegmentCode)) {
+                return cachedSegmentCode;
+            }
+        }
+
+        logger.warn("Failed to acquire segmentCode lock or wait timeout, return empty segmentCode");
+        return "";
     }
 
-    /**
-     * Check if city field can be filled from locationData
-     * Conditions:
-     * 1. Result's city is empty
-     * 2. Result has both country and region
-     * 3. LocationData has city, country, and region
-     * 4. Country and region match between result and locationData
-     */
-    private boolean canFillCityField(GeoAttribution result, GeoAttribution locationData) {
-        // Result's city must be empty
-        if (!result.getCityName().isEmpty()) {
-            return false;
+    private String getDailySegmentCodeFromRedis() {
+        try {
+            return redisClient.get(RedisKeyConstant.LOCATION_LLM_SEGMENT_CODE);
+        } catch (Exception e) {
+            logger.error("Failed to read daily segmentCode from redis", e);
+            return "";
         }
-
-        // Result must have both country and region
-        if (result.getCountryName().isEmpty() || result.getRegionName().isEmpty()) {
-            return false;
-        }
-
-        // LocationData must have city, country, and region
-        if (locationData.getCityName().isEmpty() ||
-                locationData.getCountryName().isEmpty() ||
-                locationData.getRegionName().isEmpty()) {
-            return false;
-        }
-
-        // Country and region must match
-        return result.getCountryName().equals(locationData.getCountryName()) &&
-                result.getRegionName().equals(locationData.getRegionName());
     }
+
+    public String createSegmentCode(String url, String key, String token, String username) {
+        try {
+            com.alibaba.fastjson.JSONObject json = new com.alibaba.fastjson.JSONObject();
+            json.put("username", username);
+
+            Header[] headers = new Header[]{
+                    new BasicHeader("Content-Type", "application/json"),
+                    new BasicHeader("cybertron-robot-token", token),
+                    new BasicHeader("cybertron-robot-key", key),
+                    new BasicHeader("username", username)
+            };
+            HashMap<String, String> map = httpProxyClient.sendByCodeWithLogWithHeader(
+                    json, url, isProxy, "application/json;charset=UTF-8"
+                    , headers);
+            String httpcode = map.get("httpcode");
+            if (StringUtils.isNotBlank(httpcode) && "200".equals(httpcode)) {
+                com.alibaba.fastjson.JSONObject jsonResult = JSON.parseObject(map.get("content"));
+                if (ServiceResultEnum.SUCCESS.getCode().equals(jsonResult.getString("code"))) {
+                    com.alibaba.fastjson.JSONObject data = jsonResult.getJSONObject("data");
+                    return data.getString("segment_code");
+                }
+            }
+            return "";
+        } catch (Exception e) {
+            logger.error("create segment error", e);
+            return "";
+        }
+    }
+
 }

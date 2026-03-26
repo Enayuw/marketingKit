@@ -26,4 +26,14 @@ public class RedisKeyConstant {
      */
     public static final String IPINFO_RATE_LIMIT_DISABLED = PREFIX.concat("location:ipInfo:rate:limit:disabled");
 
+    /**
+     * Daily LLM segment code for geo location query, expires at next day.
+     */
+    public static final String LOCATION_LLM_SEGMENT_CODE = PREFIX.concat("location:llm:segment:code");
+
+    /**
+     * Distributed lock key for creating daily LLM segment code.
+     */
+    public static final String LOCATION_LLM_SEGMENT_CODE_LOCK = PREFIX.concat("location:llm:segment:code:lock");
+
 }
