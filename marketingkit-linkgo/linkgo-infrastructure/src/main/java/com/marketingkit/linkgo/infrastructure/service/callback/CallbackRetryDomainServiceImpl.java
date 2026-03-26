@@ -200,7 +200,7 @@ public class CallbackRetryDomainServiceImpl implements CallbackRetryDomainServic
                         }
                     }
                 }
-                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).get(5, TimeUnit.SECONDS);
+                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).get(5, TimeUnit.MINUTES);
             }
         } catch (Exception e) {
             log.error(TITLE + "step Callback retry process failed, successCount:{}--failCount:{}--"
