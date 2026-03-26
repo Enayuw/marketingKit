@@ -8,7 +8,6 @@ import com.marketingkit.common.constants.RedisKeyConstant;
 import com.marketingkit.common.enums.ServiceResultEnum;
 import com.marketingkit.linkgo.domain.location.dto.GeoAttribution;
 import com.marketingkit.linkgo.domain.location.dto.GeoLocationInfo;
-import com.marketingkit.linkgo.domain.location.dto.GeoRequestDTO;
 import com.marketingkit.linkgo.domain.location.enums.LocationType;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationService;
 import com.marketingkit.linkgo.domain.location.service.GeoLocationTranslateService;
@@ -612,7 +611,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * <p>
      * Logic:
      * 1. Query each data source in priority order
-     * 2. Use the first source that returns a non-empty country, taking all its fields (country, region, city) together
+     * 2. Use the first source that returns a non-empty country,
+     * taking all its fields (country, region, city) together
      * 3. No cross-priority field completion — region/city only come from the same source as country
      */
     private GeoAttribution getLocationByIpWithPriority(String apiCode, String shortCode, String ip) {
@@ -669,7 +669,8 @@ public class GeoLocationServiceImpl implements GeoLocationService {
     }
 
     /**
-     * Returns the segmentCode valid for the current day. Fetched once per day; subsequent requests reuse the cached value.
+     * Returns the segmentCode valid for the current day. Fetched once per day;
+     * subsequent requests reuse the cached value.
      */
     private String getOrRefreshDailySegmentCode(String url, String key, String token, String username) {
         String cachedSegmentCode = getDailySegmentCodeFromRedis();

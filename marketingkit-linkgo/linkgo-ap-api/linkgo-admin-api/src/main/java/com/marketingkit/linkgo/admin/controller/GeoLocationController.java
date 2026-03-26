@@ -45,7 +45,8 @@ public class GeoLocationController {
     @PostMapping("/geo_location")
     @Operation(summary = "Get GeoLocation By IPS", description = "Get GeoLocation By IPS")
     @PrometheusTimeMethod(buckets = {0.05d, 0.1d, 0.2d, 0.5d}, methodType = MethodType.ACCESS)
-    public Result getGeoLocationByIps(@Parameter(name = "ip", required = true) String ip, @Parameter(name = "type") String type) {
+    public Result getGeoLocationByIps(@Parameter(name = "ip", required = true) String ip
+            , @Parameter(name = "type") String type) {
         try {
             return new Result().setDate(geoLocationService.getLocationByIpsTest(ip, type)).success();
         } catch (Exception e) {
