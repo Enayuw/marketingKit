@@ -46,14 +46,22 @@ public class LinkDetailsDomainServiceImpl implements LinkDetailsDomainService {
     private static final String REDIS_SHORT_LINK_KEY_PREFIX = "short_link:";
     private static final String REDIS_ACCESS_COUNT_KEY_PREFIX = "short_link_access:";
     private static final int REDIS_EXPIRE_DAYS = 1;
-    
+
+    private static String buildShortLinkRedisKey(String shortDomain, String shortUrl) {
+        String d = shortDomain == null ? "" : shortDomain;
+        String u = shortUrl == null ? "" : shortUrl;
+        return REDIS_SHORT_LINK_KEY_PREFIX + d + ":" + u;
+    }
+
     // Regex patterns for validation
     private static final Pattern HEX_1_DIGIT_PATTERN = Pattern.compile("[0-9a-f]{1}");
     private static final Pattern HEX_3_DIGIT_PATTERN = Pattern.compile("[0-9a-f]{3}");
     private static final Pattern BASE62_PATTERN = Pattern.compile("[0-9a-zA-Z]+");
 
     @Override
-    public ShortLinkDetailsDTO getShortLink(String shortCode, String clientIp, String userAgent) {
+    public ShortLinkDetailsDTO getShortLink(String shortCode, String firstHost, String clientIp, String userAgent) {
+        String shortDomain = firstHost == null ? "" : firstHost.trim();
+
         // 1. Short link validation (verify if the short link address is system-generated, prevent cache penetration)
         // Original short link = MD5(encoded short link + salt value) first 3 digits + encoded short link
         // Validation rule: Get the split short link, first 3 digits are MD5(encoded short link + salt value) first 3 digits,
@@ -62,15 +70,15 @@ public class LinkDetailsDomainServiceImpl implements LinkDetailsDomainService {
             throw new BusinessException(String.valueOf(HttpServletResponse.SC_BAD_REQUEST), "Invalid short link code format");
         }
 
-        // 2. Access frequency control (prevent high-frequency calls)
-        String accessCountKey = REDIS_ACCESS_COUNT_KEY_PREFIX + shortCode;
+        // 2. Access frequency control (prevent high-frequency calls); scoped by short_domain + shortCode
+        String accessCountKey = REDIS_ACCESS_COUNT_KEY_PREFIX + shortDomain + ":" + shortCode;
         boolean tried = redisClient.tryAcquire(accessCountKey, 5, 1, RateTimeUnitEnum.SECONDS);
         if (!tried) {
             throw new BusinessException(String.valueOf(HttpStatus.TOO_MANY_REQUESTS.value()), "Request too frequent, please try again later!");
         }
 
-        // 3. Query Redis based on short link address
-        String redisKey = REDIS_SHORT_LINK_KEY_PREFIX + shortCode;
+        // 3. Query Redis: key short_link:{short_domain}:{short_url}
+        String redisKey = buildShortLinkRedisKey(shortDomain, shortCode);
         String shortLinkJson = redisClient.get(redisKey);
         ShortLinkDetailsPO shortLink;
 
@@ -79,16 +87,18 @@ public class LinkDetailsDomainServiceImpl implements LinkDetailsDomainService {
             shortLink = JSONUtil.toBean(shortLinkJson, ShortLinkDetailsPO.class);
             redisClient.expire(redisKey, REDIS_EXPIRE_DAYS * 24 * 60 * 60);
         } else {
-            // Redis miss, query database
-            LambdaQueryWrapper<ShortLinkDetailsPO> wrapper = new LambdaQueryWrapper();
+            // Redis miss, query database by short_url + short_domain
+            LambdaQueryWrapper<ShortLinkDetailsPO> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(ShortLinkDetailsPO::getShortUrl, shortCode)
+                    .eq(ShortLinkDetailsPO::getShortDomain, shortDomain)
                     .eq(ShortLinkDetailsPO::getDelFlag, 0);
             List<ShortLinkDetailsPO> shortLinkDetailsPOList = shortLinkDetailsMapper.selectList(wrapper);
             if (CollectionUtils.isEmpty(shortLinkDetailsPOList) || shortLinkDetailsPOList.size() != 1) {
                 throw new BusinessException("Link does not exist or has expired");
             }
             shortLink = shortLinkDetailsPOList.get(0);
-            redisClient.setex(redisKey, JSONUtil.toJsonStr(shortLink), REDIS_EXPIRE_DAYS * 24 * 60 * 60);
+            redisClient.setex(buildShortLinkRedisKey(shortLink.getShortDomain(), shortCode),
+                    JSONUtil.toJsonStr(shortLink), REDIS_EXPIRE_DAYS * 24 * 60 * 60);
         }
         ShortLinkDetailsDTO linkDetailsDTO = new ShortLinkDetailsDTO();
         BeanUtils.copyProperties(shortLink, linkDetailsDTO);

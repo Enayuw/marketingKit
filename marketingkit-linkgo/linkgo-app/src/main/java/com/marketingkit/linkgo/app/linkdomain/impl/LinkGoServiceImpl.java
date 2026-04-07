@@ -97,10 +97,15 @@ public class LinkGoServiceImpl implements LinkGoService {
         String userIp = GetUserIpUtil.getUserIp(request);
         String userAgent = request.getHeader("User-Agent");
         String referer = request.getHeader("Referer");
-
+        String firstHost = request.getHeader("First-Host");
+        if (StringUtils.isBlank(firstHost)) {
+            log.error("Short link access rejected: missing First-Host, shortCode={}, ip={}, userAgent={}",
+                    shortCode, userIp, userAgent);
+            throw new BusinessException(String.valueOf(HttpServletResponse.SC_BAD_REQUEST), "First-Host header is required");
+        }
+        firstHost = firstHost.trim();
         try {
-            // Get short link details
-            ShortLinkDetailsDTO shortLink = linkDetailsDomainService.getShortLink(shortCode, userIp, userAgent);
+            ShortLinkDetailsDTO shortLink = linkDetailsDomainService.getShortLink(shortCode, firstHost, userIp, userAgent);
             ShortLinkTransferRule rule = linkRuleDomainService.getRuleDetail(shortLink.getApiCode(), shortLink.getLinkRuleCode());
             linkRuleDomainService.isValidByRule(rule.getLinkRuleCode(), rule.getValidStartDate(), rule.getValidEndDate());
             if (ObjectUtil.isEmpty(rule)) {

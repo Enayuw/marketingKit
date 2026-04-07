@@ -8,7 +8,10 @@ import java.util.Map;
 
 public interface LinkDetailsDomainService {
 
-    ShortLinkDetailsDTO getShortLink(String shortCode, String clientIp, String userAgent);
+    /**
+     * @param firstHost domain matching {@code short_domain}; must be non-blank (validated by caller, e.g. access layer)
+     */
+    ShortLinkDetailsDTO getShortLink(String shortCode, String firstHost, String clientIp, String userAgent);
 
     /**
      * Get SMS Templates
