@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<beans xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xmlns:context="http://www.springframework.org/schema/context"
+       xmlns:reg="http://www.dangdang.com/schema/ddframe/reg"
+       xmlns:job="http://www.dangdang.com/schema/ddframe/job"
+       xmlns="http://www.springframework.org/schema/beans"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans
+                        http://www.springframework.org/schema/beans/spring-beans.xsd 
+                        http://www.springframework.org/schema/context 
+                        http://www.springframework.org/schema/context/spring-context.xsd 
+                        http://www.dangdang.com/schema/ddframe/reg 
+                        http://www.dangdang.com/schema/ddframe/reg/reg.xsd 
+                        http://www.dangdang.com/schema/ddframe/job 
+                        http://www.dangdang.com/schema/ddframe/job/job.xsd 
+                        ">
+    <context:component-scan base-package="com.marketingkit.linkgo.scheduler.job"/>
+
+    <reg:zookeeper id="regCenter"
+                   server-lists="${SERVER_LISTS}"
+                   namespace="${NAMESPACE}"
+                   base-sleep-time-milliseconds="${BASE_SLEEP_TIME_MILLISECONDS}"
+                   max-sleep-time-milliseconds="${MAX_SLEEP_TIME_MILLISECONDS}"
+                   max-retries="${MAX_RETRIES}"
+                   nested-port="${NESTED_PORT}"
+                   nested-data-dir="${NESTED_DATA_DIR}"/>
+
+    <job:simple id="【linkgo】-ShortLinkDailyVisitStatisticsJob"
+                class="com.marketingkit.linkgo.scheduler.job.ShortLinkDailyVisitStatisticsJob"
+                cron="0 0 18 29 9 ? 2050-2050"
+                description="Short link access statistics task"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
+    <job:simple id="【linkgo】-CallbackRetryJob"
+                class="com.marketingkit.linkgo.scheduler.job.CallbackRetryJob"
+                cron="0 0 18 29 9 ? 2050-2050"
+                description="Callback retry task - every 5 minutes"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
+    <job:simple id="【linkgo】-IpBlacklistMonitorJob"
+                class="com.marketingkit.linkgo.scheduler.job.IpBlacklistMonitorJob"
+                cron="0 0 18 29 9 ? 2050-2050"
+                description="IP blacklist monitoring task - runs daily at 1:00 AM in production"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
+    <job:simple id="【linkgo】-DeviceInfoAnalysisJob"
+                class="com.marketingkit.linkgo.scheduler.job.DeviceInfoAnalysisJob"
+                cron="0 0 18 29 9 ? 2050-2050"
+                description="Device info analysis task - every 10 minutes in production"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
+    <job:simple id="【linkgo】-StepCallbackRetryJob"
+                class="com.marketingkit.linkgo.scheduler.job.StepCallbackRetryJob"
+                cron="0 0 18 29 9 ? 2050-2050"
+                description="Step callback retry task - every 1 minutes"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
+</beans>
