@@ -6,8 +6,8 @@ spring:
       datasource:
         master:
           url: jdbc:mysql://tidb-w-marketing.brapp.com:4000/marketing_link?useUnicode=true&characterEncoding=UTF-8
-          username: ENC(mysql-prod-ai-marketing-user)
-          password: ENC(mysql-prod-ai-marketing-password)
+          username: ENC(mysql-prod-ai-marketing-link-user)
+          password: ENC(mysql-prod-ai-marketing-link-password)
           driver-class-name: com.mysql.cj.jdbc.Driver
           hikari:
             minimum-idle: 10 # Minimum idle connections
