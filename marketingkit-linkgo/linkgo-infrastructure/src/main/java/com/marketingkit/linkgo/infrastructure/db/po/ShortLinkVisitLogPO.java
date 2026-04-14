@@ -156,6 +156,11 @@ public class ShortLinkVisitLogPO implements Serializable {
     private String city;
 
     /**
+     * DataSource
+     */
+    private String dataSource;
+
+    /**
      * Visit time
      */
     private LocalDateTime visitTime;
@@ -414,6 +419,14 @@ public class ShortLinkVisitLogPO implements Serializable {
 
     public void setCity(String city) {
         this.city = city;
+    }
+
+    public String getDataSource() {
+        return dataSource;
+    }
+
+    public void setDataSource(String dataSource) {
+        this.dataSource = dataSource;
     }
 
     public LocalDateTime getVisitTime() {

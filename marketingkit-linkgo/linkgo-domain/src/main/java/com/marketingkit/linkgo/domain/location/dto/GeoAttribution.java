@@ -30,6 +30,8 @@ public class GeoAttribution {
 
     private GeoLocationInfo cityInfo;
 
+    private String dataSource;
+
     public GeoLocationInfo getCountryInfo() {
         if (countryInfo == null) {
             return new GeoLocationInfo();

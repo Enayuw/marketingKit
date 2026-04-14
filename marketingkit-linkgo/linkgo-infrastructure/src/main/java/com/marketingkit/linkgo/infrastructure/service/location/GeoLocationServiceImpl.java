@@ -165,11 +165,12 @@ public class GeoLocationServiceImpl implements GeoLocationService {
      * @param originalCity    original city value
      * @return GeoAttribution object with both original and translated values
      */
-    private GeoAttribution buildGeoAttribution(String originalCountry, String originalRegion, String originalCity) {
+    private GeoAttribution buildGeoAttribution(String originalCountry, String originalRegion, String originalCity, String dataSource) {
         GeoAttribution geoAttribution = new GeoAttribution();
         geoAttribution.setOriginalCountry(originalCountry);
         geoAttribution.setOriginalRegion(originalRegion);
         geoAttribution.setOriginalCity(originalCity);
+        geoAttribution.setDataSource(dataSource);
 
         GeoLocationInfo countryInfo = null;
         GeoLocationInfo regionInfo = null;
@@ -220,7 +221,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
             String originalCity = (parts.length > 2 && !Objects.equals(parts[2], "0")) ? parts[2] : "";
             logger.warn("Ip2Region: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                     apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
-            return buildGeoAttribution(originalCountry, originalRegion, originalCity);
+            return buildGeoAttribution(originalCountry, originalRegion, originalCity, "Ip2Region");
         } catch (Exception e) {
             logger.error("Ip2Region query failed for apiCode:{}, shortCode:{}, ip:{}, error: {}", apiCode, shortCode, ip, e.getMessage());
             return new GeoAttribution();
@@ -248,7 +249,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                 String originalCity = response.getCity().getName();
                 logger.warn("GeoIp: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                         apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
-                return buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                return buildGeoAttribution(originalCountry, originalRegion, originalCity, "GeoIp");
             } else {
                 return new GeoAttribution();
             }
@@ -358,7 +359,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     }
                     logger.warn("ipInfo: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                             apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
-                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity, "IpInfo");
                 }
 
                 return geoAttribution;
@@ -497,7 +498,7 @@ public class GeoLocationServiceImpl implements GeoLocationService {
                     String originalCity = answer.getString(LocationType.CITY.getType());
                     logger.warn("LLM: apiCode:{}, shortCode:{}, ip:{}, originalCountry:{}, originalRegion:{}, originalCity:{}",
                             apiCode, shortCode, ip, originalCountry, originalRegion, originalCity);
-                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity);
+                    geoAttribution = buildGeoAttribution(originalCountry, originalRegion, originalCity, "LLM");
                 }
 
                 return geoAttribution;
