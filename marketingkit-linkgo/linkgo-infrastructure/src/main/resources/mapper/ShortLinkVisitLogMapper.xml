@@ -24,6 +24,14 @@
         <result column="is_abnormal" property="isAbnormal" jdbcType="INTEGER"/>
         <result column="abnormal_reason" property="abnormalReason" jdbcType="VARCHAR"/>
         <result column="ip" property="ip" jdbcType="VARCHAR"/>
+        <result column="original_country" property="originalCountry" javaType="VARCHAR"/>
+        <result column="original_region" property="originalRegion" javaType="VARCHAR"/>
+        <result column="original_city" property="originalCity" javaType="VARCHAR"/>
+        <result column="country" property="country" javaType="VARCHAR"/>
+        <result column="region" property="region" javaType="VARCHAR"/>
+        <result column="city" property="city" javaType="VARCHAR"/>
+        <result column="data_source" property="dataSource" javaType="VARCHAR"/>
+        <result column="country_code" property="countryCode" javaType="VARCHAR"/>
         <result column="visit_time" property="visitTime" jdbcType="TIMESTAMP"/>
         <result column="visit_date" property="visitDate" jdbcType="DATE"/>
         <result column="ua_agent" property="uaAgent" jdbcType="VARCHAR"/>
@@ -37,7 +45,8 @@
     <sql id="Base_Column_List">
         id, req_id, api_code, link_rule_code, target_key, target_key_md5, target_key_sha256,
         sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
-        device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, visit_time, 
+        device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, original_country,
+        original_region, original_city, country, region, city, data_source, country_code, visit_time,
         visit_date, ua_agent, referer, status, failure_cause, create_time, update_time
     </sql>
 
