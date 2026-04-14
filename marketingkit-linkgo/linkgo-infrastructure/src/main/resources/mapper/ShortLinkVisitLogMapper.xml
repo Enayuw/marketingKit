@@ -8,6 +8,7 @@
         <result column="req_id" property="reqId" jdbcType="VARCHAR"/>
         <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
         <result column="link_rule_code" property="linkRuleCode" jdbcType="VARCHAR"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
         <result column="target_key" property="targetKey" jdbcType="VARCHAR"/>
         <result column="target_key_md5" property="targetKeyMd5" jdbcType="VARCHAR"/>
         <result column="target_key_sha256" property="targetKeySha256" jdbcType="VARCHAR"/>
@@ -24,14 +25,14 @@
         <result column="is_abnormal" property="isAbnormal" jdbcType="INTEGER"/>
         <result column="abnormal_reason" property="abnormalReason" jdbcType="VARCHAR"/>
         <result column="ip" property="ip" jdbcType="VARCHAR"/>
-        <result column="original_country" property="originalCountry" javaType="VARCHAR"/>
-        <result column="original_region" property="originalRegion" javaType="VARCHAR"/>
-        <result column="original_city" property="originalCity" javaType="VARCHAR"/>
-        <result column="country" property="country" javaType="VARCHAR"/>
-        <result column="region" property="region" javaType="VARCHAR"/>
-        <result column="city" property="city" javaType="VARCHAR"/>
-        <result column="data_source" property="dataSource" javaType="VARCHAR"/>
-        <result column="country_code" property="countryCode" javaType="VARCHAR"/>
+        <result column="original_country" property="originalCountry" jdbcType="VARCHAR"/>
+        <result column="original_region" property="originalRegion" jdbcType="VARCHAR"/>
+        <result column="original_city" property="originalCity" jdbcType="VARCHAR"/>
+        <result column="country" property="country" jdbcType="VARCHAR"/>
+        <result column="region" property="region" jdbcType="VARCHAR"/>
+        <result column="city" property="city" jdbcType="VARCHAR"/>
+        <result column="data_source" property="dataSource" jdbcType="VARCHAR"/>
+        <result column="country_code" property="countryCode" jdbcType="VARCHAR"/>
         <result column="visit_time" property="visitTime" jdbcType="TIMESTAMP"/>
         <result column="visit_date" property="visitDate" jdbcType="DATE"/>
         <result column="ua_agent" property="uaAgent" jdbcType="VARCHAR"/>
@@ -40,14 +41,15 @@
         <result column="failure_cause" property="failureCause" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, req_id, api_code, link_rule_code, target_key, target_key_md5, target_key_sha256,
+        id, req_id, api_code, link_rule_code, rule_group_code, target_key, target_key_md5, target_key_sha256,
         sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
         device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, original_country,
         original_region, original_city, country, region, city, data_source, country_code, visit_time,
-        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time
+        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time, rule_group_code
     </sql>
 
     <select id="getVisitDetail" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkVisitResultDTO">
