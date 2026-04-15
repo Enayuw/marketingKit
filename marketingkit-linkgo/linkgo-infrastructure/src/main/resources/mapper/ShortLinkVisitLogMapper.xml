@@ -8,7 +8,6 @@
         <result column="req_id" property="reqId" jdbcType="VARCHAR"/>
         <result column="api_code" property="apiCode" jdbcType="VARCHAR"/>
         <result column="link_rule_code" property="linkRuleCode" jdbcType="VARCHAR"/>
-        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
         <result column="target_key" property="targetKey" jdbcType="VARCHAR"/>
         <result column="target_key_md5" property="targetKeyMd5" jdbcType="VARCHAR"/>
         <result column="target_key_sha256" property="targetKeySha256" jdbcType="VARCHAR"/>
@@ -41,10 +40,11 @@
         <result column="failure_cause" property="failureCause" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
     </resultMap>
 
     <sql id="Base_Column_List">
-        id, req_id, api_code, link_rule_code, rule_group_code, target_key, target_key_md5, target_key_sha256,
+        id, req_id, api_code, link_rule_code, target_key, target_key_md5, target_key_sha256,
         sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
         device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, original_country,
         original_region, original_city, country, region, city, data_source, country_code, visit_time,
