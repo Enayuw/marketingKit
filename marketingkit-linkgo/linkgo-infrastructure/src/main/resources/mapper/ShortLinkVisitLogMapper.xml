@@ -41,7 +41,6 @@
         <result column="failure_cause" property="failureCause" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
-        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
     </resultMap>
 
     <sql id="Base_Column_List">
