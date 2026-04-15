@@ -48,7 +48,7 @@
         sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
         device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, original_country,
         original_region, original_city, country, region, city, data_source, country_code, visit_time,
-        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time, rule_group_code
+        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time
     </sql>
 
     <select id="getVisitDetail" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkVisitResultDTO">
