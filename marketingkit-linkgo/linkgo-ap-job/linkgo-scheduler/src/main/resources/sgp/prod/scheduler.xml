@@ -69,6 +69,21 @@
                 job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
     />
 
+    <job:simple id="【linkgo】-IpBlacklistMonitorByCountryJob"
+                class="com.marketingkit.linkgo.scheduler.job.IpBlacklistMonitorByCountryJob"
+                cron="0 0 1 * * ?"
+                description="IP blacklist monitor by country - runs daily at 2:00 AM"
+                registry-center-ref="regCenter"
+                sharding-total-count="1"
+                sharding-item-parameters="0=A"
+                monitor-execution="true"
+                failover="false"
+                misfire="false"
+                disabled="false"
+                overwrite="true"
+                job-sharding-strategy-class="com.dangdang.ddframe.job.plugin.sharding.strategy.OdevitySortByNameJobShardingStrategy"
+    />
+
     <job:simple id="【linkgo】-DeviceInfoAnalysisJob"
                 class="com.marketingkit.linkgo.scheduler.job.DeviceInfoAnalysisJob"
                 cron="0 0 18 29 9 ? 2050-2050"

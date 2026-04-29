@@ -65,6 +65,7 @@ api:
   marketingInnerApi:
     baseUrl: http://marketing-inner-api-sg
     getAreaPhoneConfigByApiCode: ${api.marketingInnerApi.baseUrl}/area/getAreaPhoneConfigByApiCode
+    getApiCodeListByCountryCode: ${api.marketingInnerApi.baseUrl}/link/getApiCodeByCountry
   ipInfo:
     url: https://ipinfo.io/
     urlEnd: /json?token=
@@ -132,3 +133,9 @@ otherConfig:
   location:
     db:
       path: /opt/data/inloan/download/marketing/location/db
+
+# IP Blacklist Monitor Configuration
+# If empty, defaults apply: enabled=false, global rules 15/5, MX configured with rules 15/3
+linkgo:
+  ip-blacklist-monitor:
+    config-json: ${LINKGO_IP_BLACKLIST_MONITOR_CONFIG_JSON:{"linkgo":{"ipBlacklistMonitor":{"enabled":false,"global":{"rules":{"singleLinkDailyThreshold":15,"distinctTargetKeyDailyThreshold":5}},"countries":[{"countryCode":"MX","enabled":true,"rules":{"singleLinkDailyThreshold":15,"distinctTargetKeyDailyThreshold":3}}]}}}}
