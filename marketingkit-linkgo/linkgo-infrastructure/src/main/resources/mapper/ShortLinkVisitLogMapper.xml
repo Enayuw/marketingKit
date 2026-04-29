@@ -327,41 +327,6 @@
         HAVING COUNT(DISTINCT target_key) > #{threshold}
     </select>
 
-    <!-- Query IPs that access the same short link exceeding specified times (group by apiCode) -->
-    <!-- Returns ALL data with apiCode, minThreshold for optimization only -->
-    <select id="findIpExceedingSingleLinkLimitGroupByApiCode" resultType="java.util.Map">
-        SELECT
-            ip,
-            api_code as apiCode,
-            MAX(visit_count) as maxVisitCount
-        FROM (
-            SELECT
-                ip,
-                api_code,
-                short_url,
-                COUNT(1) as visit_count
-            FROM b_short_link_visit_log
-            WHERE visit_date = #{visitDate}
-            GROUP BY ip, api_code, short_url
-        ) t
-        GROUP BY ip, api_code
-        HAVING MAX(visit_count) > #{minThreshold}
-    </select>
-
-    <!-- Query IPs that access different target_keys exceeding specified count (group by apiCode) -->
-    <!-- Returns ALL data with apiCode, minThreshold for optimization only -->
-    <select id="findIpExceedingDifferentTargetKeyLimitGroupByApiCode" resultType="java.util.Map">
-        SELECT
-            ip,
-            api_code as apiCode,
-            COUNT(DISTINCT target_key) as targetKeyCount
-        FROM b_short_link_visit_log
-        WHERE visit_date = #{visitDate}
-          AND target_key IS NOT NULL
-          AND target_key != ''
-        GROUP BY ip, api_code
-        HAVING COUNT(DISTINCT target_key) > #{minThreshold}
-    </select>
 
     <!-- Query IPs that access the same short link exceeding specified times for specific apiCodes -->
     <select id="findIpExceedingSingleLinkLimitByApiCodes" resultType="java.util.Map">
