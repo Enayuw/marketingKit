@@ -2,16 +2,16 @@ package com.marketingkit.linkgo.infrastructure.service.client.Internal.marketing
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.marketingkit.common.utils.AlertLog;
-import com.google.common.base.Joiner;
 import com.marketingkit.common.model.result.Result;
 import com.marketingkit.common.model.result.ResultCode;
-import com.marketingkit.linkgo.infrastructure.db.po.ShortLinkVisitLogPO;
+import com.marketingkit.linkgo.domain.dto.ApiCodeByCountryDTO;
 import com.marketingkit.linkgo.infrastructure.service.client.HttpClientUtil;
+import com.marketingkit.linkgo.infrastructure.service.http.HttpProxyClient;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import java.util.*;
 
@@ -22,6 +22,9 @@ public class MarketingInnerApiClient {
     @Autowired
     private HttpClientUtil httpClientUtil;
 
+    @Autowired
+    private HttpProxyClient httpProxyClient;
+
 
     @Value("${api.marketingInnerApiService.getEncryptType:/marketing/linkgo/getThreeKeyEncryptType}")
     private String getEncryptTypeUrl;
@@ -31,6 +34,9 @@ public class MarketingInnerApiClient {
 
     @Value("${api.marketingInnerApiService.getPrivateCallbackUrl:/marketing/linkgo/getPrivateCallbackUrl}")
     private String getPrivateCallbackUrlEndpoint;
+
+    @Value("${api.marketingInnerApi.getApiCodeListByCountryCode:/rule/customer/getApiCodeByCountry}")
+    private String getApiCodeListByCountryCode;
 
     public Result getCustomerEncryptType(String apiCode) {
         HashMap requestParam = new HashMap();
@@ -82,6 +88,28 @@ public class MarketingInnerApiClient {
             log.error("Exception occurred when calling marketing createTask interface", e);
             return new Result().setCode(ResultCode.FAIL.getValue()).setDate("Marketing service exception: " + e.getMessage());
         }
+    }
+
+    public Result getApiCodeListByCountry(String country){
+
+        ApiCodeByCountryDTO apiCodeByCountryDTO = new ApiCodeByCountryDTO();
+        apiCodeByCountryDTO.setCountry(country);
+        HashMap<String, String> map = httpProxyClient
+                .sendByCode(apiCodeByCountryDTO, getApiCodeListByCountryCode,
+                        false, MediaType.APPLICATION_FORM_URLENCODED_VALUE);
+
+        if (!"200".equals(map.get("httpcode")) || StringUtils.isBlank(map.get("content"))) {
+            return new Result().setCode(ResultCode.FAIL.getValue()).setDate(JSON.toJSONString(map));
+        }
+        String content = map.get("content");
+        JSONObject resultJson = JSONObject.parseObject(content);
+        String code = resultJson.getString("code");
+        if ("000000".equals(code)) {
+            return new Result().setCode(ResultCode.SUCCESS.getValue()).setDate(resultJson.get("data"));
+        }
+        log.warn("Response from marketing service for getting apiCodes by country ={}",JSON.toJSONString(map));
+        return new Result().setCode(ResultCode.FAIL.getValue()).setDate(JSON.toJSONString(map));
+
     }
 
 }

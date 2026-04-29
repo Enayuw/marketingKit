@@ -119,12 +119,38 @@ public interface ShortLinkVisitLogMapper extends BaseMapper<ShortLinkVisitLogPO>
     /**
      * Query IPs that access different target_keys (phone numbers) exceeding specified count
      * Used for IP blacklist monitoring
-     * 
+     *
      * @param visitDate Visit date
      * @param threshold Threshold value
      * @return IP access statistics list (Map keys: ip, targetKeyCount)
      */
     List<Map<String, Object>> findIpExceedingDifferentTargetKeyLimit(
-        @Param("visitDate") LocalDate visitDate, 
+        @Param("visitDate") LocalDate visitDate,
+        @Param("threshold") int threshold);
+
+    /**
+     * Query IPs that access the same short link exceeding specified times for specific apiCodes
+     *
+     * @param visitDate Visit date
+     * @param apiCodeList List of apiCodes to filter
+     * @param threshold Threshold value
+     * @return IP access statistics list (Map keys: ip, apiCode, maxVisitCount)
+     */
+    List<Map<String, Object>> findIpExceedingSingleLinkLimitByApiCodes(
+        @Param("visitDate") LocalDate visitDate,
+        @Param("apiCodeList") List<String> apiCodeList,
+        @Param("threshold") int threshold);
+
+    /**
+     * Query IPs that access different target_keys exceeding specified count for specific apiCodes
+     *
+     * @param visitDate Visit date
+     * @param apiCodeList List of apiCodes to filter
+     * @param threshold Threshold value
+     * @return IP access statistics list (Map keys: ip, apiCode, targetKeyCount)
+     */
+    List<Map<String, Object>> findIpExceedingDifferentTargetKeyLimitByApiCodes(
+        @Param("visitDate") LocalDate visitDate,
+        @Param("apiCodeList") List<String> apiCodeList,
         @Param("threshold") int threshold);
 }
