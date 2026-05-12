@@ -451,11 +451,10 @@ public class LinkRuleServiceImpl implements LinkRuleService {
 
     @Override
     public Boolean createTask(String taskName, Integer dataSource, String exportHeaders, String fieldMapping, String queryCondition, Long estimatedRows, String fileNameTemplate, String userName) {
-        try {
-
-            List<CreateTaskData> taskDataList =
+        List<CreateTaskData> taskDataList =
                 linkRuleDomainService.assembleCreateTaskData(taskName, dataSource, exportHeaders, fieldMapping,
-                    queryCondition, estimatedRows, fileNameTemplate, userName);
+                        queryCondition, estimatedRows, fileNameTemplate, userName);
+        try {
 
             if (taskDataList == null || taskDataList.isEmpty()) {
                 log.error("No task data assembled for taskName={}", taskName);
