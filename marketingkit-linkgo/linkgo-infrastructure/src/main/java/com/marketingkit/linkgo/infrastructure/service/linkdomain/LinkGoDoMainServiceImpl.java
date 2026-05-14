@@ -80,6 +80,15 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
     private static final String REDIS_SHORT_LINK_KEY_PREFIX = "short_link:";
     private static final int REDIS_EXPIRE_DAYS = 1;
 
+    /**
+     * Redis key: short_link:{short_domain}:{short_url}, aligned with DB unique (short_url, short_domain).
+     */
+    private static String buildShortLinkRedisKey(String shortDomain, String shortUrl) {
+        String d = shortDomain == null ? "" : shortDomain;
+        String u = shortUrl == null ? "" : shortUrl;
+        return REDIS_SHORT_LINK_KEY_PREFIX + d + ":" + u;
+    }
+
     @Override
     public String createShortLink(String apiCode, ShortLinkTransferRule rule, JSONObject jsonParams,
                                   String linkRuleCode, String targetUrl) {
@@ -105,10 +114,10 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
             String md5 = encryptResult.getMd5();
             String sha256 = encryptResult.getSha256();
 
-            // Check if the same unique identifier already exists
             LambdaQueryWrapper<ShortLinkDetailsPO> wrapper = new LambdaQueryWrapper();
             wrapper.eq(ShortLinkDetailsPO::getLinkRuleCode, linkRuleCode)
                     .eq(ShortLinkDetailsPO::getTargetKey, uniqueValue)
+                    .eq(ShortLinkDetailsPO::getShortDomain, rule.getShortDomain())
                     .eq(ShortLinkDetailsPO::getDelFlag, 0);
             List<ShortLinkDetailsPO> actionList = shortLinkMapper.selectList(wrapper);
             if (!CollectionUtils.isEmpty(actionList) && actionList.size() == 1) {
@@ -122,12 +131,10 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
 
             resultTargetUrl = targetUrl;
 
-            // Generate short link
             String shortCode = shortLinkGenerator.generateShortLink(BASE_SALT, linkLengthType);
             resultShortUrl = getShortUrl(rule.getShortDomain(), shortCode);
             log.warn("Link generated successfully: {}", resultShortUrl);
 
-            // Build short link entity
             ShortLinkDetailsPO shortLink = ShortLinkDetailsPO.builder()
                     .linkRuleCode(rule.getLinkRuleCode())
                     .apiCode(apiCode)
@@ -145,11 +152,9 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
                     .delFlag(0)
                     .build();
 
-            // Save to database
             shortLinkMapper.insert(shortLink);
-            // Save to Redis cache
-            String redisKey = REDIS_SHORT_LINK_KEY_PREFIX + shortCode;
-            redisClient.setex(redisKey, JSONUtil.toJsonStr(shortLink), REDIS_EXPIRE_DAYS * 24 * 60 * 60);
+            redisClient.setex(buildShortLinkRedisKey(rule.getShortDomain(), shortCode),
+                    JSONUtil.toJsonStr(shortLink), REDIS_EXPIRE_DAYS * 24 * 60 * 60);
         } catch (Exception e) {
             log.warn(AlertLog.buildWarnMessage(AlarmSendCodeEnum.SHORTLINK_SERVICEERROR.getCode(), "Failed to generate link! Error message: " +
                     "e.getMessage(),"), e);
@@ -209,6 +214,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
             LambdaQueryWrapper<ShortLinkDetailsPO> wrapper = new LambdaQueryWrapper<>();
             wrapper.eq(ShortLinkDetailsPO::getLinkRuleCode, linkRuleCode)
                     .in(ShortLinkDetailsPO::getTargetKey, cellList)
+                    .eq(ShortLinkDetailsPO::getShortDomain, rule.getShortDomain())
                     .eq(ShortLinkDetailsPO::getDelFlag, 0);
             List<ShortLinkDetailsPO> existingLinks = shortLinkMapper.selectList(wrapper);
             Map<String, ShortLinkDetailsPO> existingShortLinkMap = existingLinks.stream().collect(Collectors.toMap(ShortLinkDetailsPO::getTargetKey, detail -> detail,
@@ -241,8 +247,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
                             .delFlag(0)
                             .build();
                     newShortLinkList.add(shortLink);
-                    // Prepare Redis cache data
-                    String redisKey = REDIS_SHORT_LINK_KEY_PREFIX + shortCode;
+                    String redisKey = buildShortLinkRedisKey(rule.getShortDomain(), shortCode);
                     redisKeyValues.put(redisKey, JSONUtil.toJsonStr(shortLink));
                 }
             });
@@ -281,6 +286,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
             query2Wrapper.eq(ShortLinkDetailsPO::getLinkRuleCode, rule.getLinkRuleCode())
                     .eq(ShortLinkDetailsPO::getRuleGroupCode, rule.getRuleGroupCode())
                     .eq(ShortLinkDetailsPO::getTargetKey, webhookScene)
+                    .eq(ShortLinkDetailsPO::getShortDomain, rule.getShortDomain())
                     .eq(ShortLinkDetailsPO::getDelFlag, 0);
             query2Wrapper.select(ShortLinkDetailsPO::getShortUrl);
             List<ShortLinkDetailsPO> actionList = shortLinkMapper.selectList(query2Wrapper);
@@ -296,7 +302,7 @@ public class LinkGoDoMainServiceImpl implements LinkGoDoMainService {
             do {
                 // Generate short link
                 String shortCode = shortLinkGenerator.generateShortLink(BASE_SALT, keyLength);
-                String redisKey = REDIS_SHORT_LINK_KEY_PREFIX + shortCode;
+                String redisKey = buildShortLinkRedisKey(rule.getShortDomain(), shortCode);
                 try {
                     Boolean exists = redisClient.exists(redisKey);
                     if (exists) {
