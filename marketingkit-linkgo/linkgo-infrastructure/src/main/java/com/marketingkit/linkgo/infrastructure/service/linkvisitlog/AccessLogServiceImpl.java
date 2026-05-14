@@ -215,6 +215,7 @@ public class AccessLogServiceImpl implements AccessLogService {
                     .country(geoAttribution.getCountryName())
                     .region(geoAttribution.getRegionName())
                     .city(geoAttribution.getCityName())
+                    .dataSource(geoAttribution.getDataSource())
                     .status(status)
                     .failureCause(resultFailureCause)
                     .visitTime(visitTime)

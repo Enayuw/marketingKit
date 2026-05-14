@@ -24,6 +24,14 @@
         <result column="is_abnormal" property="isAbnormal" jdbcType="INTEGER"/>
         <result column="abnormal_reason" property="abnormalReason" jdbcType="VARCHAR"/>
         <result column="ip" property="ip" jdbcType="VARCHAR"/>
+        <result column="original_country" property="originalCountry" jdbcType="VARCHAR"/>
+        <result column="original_region" property="originalRegion" jdbcType="VARCHAR"/>
+        <result column="original_city" property="originalCity" jdbcType="VARCHAR"/>
+        <result column="country" property="country" jdbcType="VARCHAR"/>
+        <result column="region" property="region" jdbcType="VARCHAR"/>
+        <result column="city" property="city" jdbcType="VARCHAR"/>
+        <result column="data_source" property="dataSource" jdbcType="VARCHAR"/>
+        <result column="country_code" property="countryCode" jdbcType="VARCHAR"/>
         <result column="visit_time" property="visitTime" jdbcType="TIMESTAMP"/>
         <result column="visit_date" property="visitDate" jdbcType="DATE"/>
         <result column="ua_agent" property="uaAgent" jdbcType="VARCHAR"/>
@@ -32,13 +40,15 @@
         <result column="failure_cause" property="failureCause" jdbcType="VARCHAR"/>
         <result column="create_time" property="createTime" jdbcType="TIMESTAMP"/>
         <result column="update_time" property="updateTime" jdbcType="TIMESTAMP"/>
+        <result column="rule_group_code" property="ruleGroupCode" jdbcType="VARCHAR"/>
     </resultMap>
 
     <sql id="Base_Column_List">
         id, req_id, api_code, link_rule_code, target_key, target_key_md5, target_key_sha256,
         sms_template, short_url, target_url, browser_name, browser_version, os_name, os_version, 
-        device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, visit_time, 
-        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time
+        device_type, device_brand, device_model, is_abnormal, abnormal_reason, ip, original_country,
+        original_region, original_city, country, region, city, data_source, country_code, visit_time,
+        visit_date, ua_agent, referer, status, failure_cause, create_time, update_time, rule_group_code
     </sql>
 
     <select id="getVisitDetail" resultType="com.marketingkit.linkgo.domain.linkrule.dto.ShortLinkVisitResultDTO">
@@ -314,6 +324,53 @@
           AND target_key IS NOT NULL
           AND target_key != ''
         GROUP BY ip
+        HAVING COUNT(DISTINCT target_key) > #{threshold}
+    </select>
+
+
+    <!-- Query IPs that access the same short link exceeding specified times for specific apiCodes -->
+    <select id="findIpExceedingSingleLinkLimitByApiCodes" resultType="java.util.Map">
+        SELECT
+            ip,
+            api_code as apiCode,
+            MAX(visit_count) as maxVisitCount
+        FROM (
+            SELECT
+                ip,
+                api_code,
+                short_url,
+                COUNT(1) as visit_count
+            FROM b_short_link_visit_log
+            WHERE visit_date = #{visitDate}
+              <if test="apiCodeList != null and apiCodeList.size() > 0">
+                  AND api_code IN
+                  <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                      #{apiCode}
+                  </foreach>
+              </if>
+            GROUP BY ip, api_code, short_url
+        ) t
+        GROUP BY ip, api_code
+        HAVING MAX(visit_count) > #{threshold}
+    </select>
+
+    <!-- Query IPs that access different target_keys exceeding specified count for specific apiCodes -->
+    <select id="findIpExceedingDifferentTargetKeyLimitByApiCodes" resultType="java.util.Map">
+        SELECT
+            ip,
+            api_code as apiCode,
+            COUNT(DISTINCT target_key) as targetKeyCount
+        FROM b_short_link_visit_log
+        WHERE visit_date = #{visitDate}
+          AND target_key IS NOT NULL
+          AND target_key != ''
+          <if test="apiCodeList != null and apiCodeList.size() > 0">
+              AND api_code IN
+              <foreach collection='apiCodeList' item='apiCode' open='(' close=')' separator=','>
+                  #{apiCode}
+              </foreach>
+          </if>
+        GROUP BY ip, api_code
         HAVING COUNT(DISTINCT target_key) > #{threshold}
     </select>
 
