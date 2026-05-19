@@ -446,9 +446,19 @@ public class LinkRuleDomainServiceImpl implements LinkRuleDomainService {
             throw new BusinessException("Failed to generate rule codes");
         }
 
+        Map<String, String> apiCodeMap = shortLinkTransferRuleMapper.selectByRuleCodes(ruleCodeList).stream()
+                .collect(Collectors.toMap(ShortLinkTransferRulePO::getLinkRuleCode,
+                        ShortLinkTransferRulePO::getApiCode, (left, right) -> left));
+
         List<com.marketingkit.linkgo.domain.linkrule.dto.CreateTaskData> taskList = new ArrayList<>();
         
         for (String ruleCode : ruleCodeList) {
+            String apiCode = apiCodeMap.get(ruleCode);
+            if (StringUtils.isBlank(apiCode)) {
+                log.warn("Rule code {} has no apiCode or does not exist", ruleCode);
+                throw new BusinessException("Rule code " + ruleCode + " has no apiCode or does not exist");
+            }
+
             // Get actual data count from marketing_link database
             Long count = shortLinkTransferRuleMapper.selectCountByRuleCode(ruleCode);
             if (count == null || count <= 0) {
@@ -458,6 +468,7 @@ public class LinkRuleDomainServiceImpl implements LinkRuleDomainService {
 
             com.marketingkit.linkgo.domain.linkrule.dto.CreateTaskData task = new com.marketingkit.linkgo.domain.linkrule.dto.CreateTaskData();
             task.setRuleCode(ruleCode);
+            task.setApiCode(apiCode);
             task.setDataSource(dataSourceEnum.getSourceCode());
             task.setExportHeaders(exportHeaders);
             task.setEstimatedRows(count);

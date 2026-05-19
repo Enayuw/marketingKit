@@ -20,6 +20,8 @@ public interface ShortLinkTransferRuleMapper extends BaseMapper<ShortLinkTransfe
 
     Long selectCountByRuleCode(@Param("linkRuleCode") String linkRuleCode);
 
+    List<ShortLinkTransferRulePO> selectByRuleCodes(@Param("ruleCodeList") List<String> ruleCodeList);
+
     /**
      * Search rule names with fuzzy search
      */

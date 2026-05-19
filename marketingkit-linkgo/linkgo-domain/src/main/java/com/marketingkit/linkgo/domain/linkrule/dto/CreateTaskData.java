@@ -10,6 +10,7 @@ package com.marketingkit.linkgo.domain.linkrule.dto;
 public class CreateTaskData {
 
     private String ruleCode;
+    private String apiCode;
     private String dataSource;
     private String exportHeaders;
     private String fieldMapping;
@@ -23,6 +24,14 @@ public class CreateTaskData {
 
     public void setRuleCode(String ruleCode) {
         this.ruleCode = ruleCode;
+    }
+
+    public String getApiCode() {
+        return apiCode;
+    }
+
+    public void setApiCode(String apiCode) {
+        this.apiCode = apiCode;
     }
 
     public String getDataSource() {
@@ -77,6 +86,7 @@ public class CreateTaskData {
     public String toString() {
         return "CreateTaskData{" +
                 "ruleCode='" + ruleCode + '\'' +
+                ", apiCode='" + apiCode + '\'' +
                 ", dataSource='" + dataSource + '\'' +
                 ", exportHeaders='" + exportHeaders + '\'' +
                 ", fieldMapping='" + fieldMapping + '\'' +

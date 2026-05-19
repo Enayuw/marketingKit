@@ -57,6 +57,18 @@
         ) tmp
     </select>
 
+    <select id="selectByRuleCodes" resultType="com.marketingkit.linkgo.infrastructure.db.po.ShortLinkTransferRulePO">
+        SELECT id, api_code, link_rule_name, link_rule_code, short_domain, source_url, valid_period_day,
+               valid_start_date, valid_end_date, target_key, long_url_type, param_rule, is_delete,
+               opt_user_id, opt_user_name, rule_group_code, create_time, update_time
+        FROM b_short_link_transfer_rule
+        WHERE is_delete = 0
+          AND link_rule_code IN
+        <foreach collection="ruleCodeList" item="ruleCode" open="(" close=")" separator=",">
+            #{ruleCode}
+        </foreach>
+    </select>
+
     <!-- Search rule names with fuzzy search -->
     <select id="searchRuleNames" resultType="com.marketingkit.linkgo.domain.linkrule.dto.RuleNameCodeDTO">
         SELECT DISTINCT r.link_rule_name, r.link_rule_code
